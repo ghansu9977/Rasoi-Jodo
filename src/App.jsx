@@ -503,34 +503,40 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col overflow-x-clip bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface pb-24 sm:pb-0">
-      <TopBarAndHeader
-        selectedZone={selectedZone}
-        customLocation={customLocation}
-        locating={locating}
-        onDetectLocation={detectCurrentLocation}
-        onSelectZone={(zone) => {
-          setCustomLocation(null);
-          setSelectedZone(zone);
-        }}
-        searchQuery={searchQuery}
-        onSearchChange={(val) => {
-          setSearchQuery(val);
-          if (selectedProduct) setSelectedProduct(null);
-          if (isAdminRoute) navigateToStore();
-        }}
-        hideMobileSearch={isMyOrdersView || isCartOpen}
-        onGoHome={navigateToStore}
-        onOpenMyOrders={navigateToMyOrders}
-        currentUser={currentUser}
-        onOpenAuth={() => setShowAuthModal(true)}
-        onLogoutUser={handleLogoutUser}
-        cartCount={cartSummary.count}
-        cartTotal={cartSummary.grandTotal}
-        onOpenCart={() => setIsCartOpen(true)}
-        darkMode={darkMode}
-        onToggleDarkMode={() => setDarkMode((d) => !d)}
-      />
+    <div
+      className={`min-h-screen flex flex-col overflow-x-clip bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface ${
+        isAdminRoute ? '' : 'pb-24 sm:pb-0'
+      }`}
+    >
+      {!isAdminRoute && (
+        <TopBarAndHeader
+          selectedZone={selectedZone}
+          customLocation={customLocation}
+          locating={locating}
+          onDetectLocation={detectCurrentLocation}
+          onSelectZone={(zone) => {
+            setCustomLocation(null);
+            setSelectedZone(zone);
+          }}
+          searchQuery={searchQuery}
+          onSearchChange={(val) => {
+            setSearchQuery(val);
+            if (selectedProduct) setSelectedProduct(null);
+            if (isAdminRoute) navigateToStore();
+          }}
+          hideMobileSearch={isMyOrdersView || isCartOpen}
+          onGoHome={navigateToStore}
+          onOpenMyOrders={navigateToMyOrders}
+          currentUser={currentUser}
+          onOpenAuth={() => setShowAuthModal(true)}
+          onLogoutUser={handleLogoutUser}
+          cartCount={cartSummary.count}
+          cartTotal={cartSummary.grandTotal}
+          onOpenCart={() => setIsCartOpen(true)}
+          darkMode={darkMode}
+          onToggleDarkMode={() => setDarkMode((d) => !d)}
+        />
+      )}
 
       <main className="flex-1">
         <div className={isCartOpen ? 'hidden sm:block' : ''}>
@@ -613,50 +619,54 @@ export default function App() {
         />
       </main>
 
-      <UserAuthModal
-        isOpen={showAuthModal}
-        onClose={() => {
-          setShowAuthModal(false);
-          setPendingCartAction(null);
-        }}
-        onAuthSuccess={handleUserAuth}
-        defaultLocation={customLocation ? customLocation.label : selectedZone.label}
-        promptMessage={
-          pendingCartAction
-            ? 'Cart mein item add karne ke liye pehle Sign Up / Login karein'
-            : ''
-        }
-      />
-
-      {/* Mobile Bottom Navigation Bar */}
-      <MobileBottomBar
-        activeView={isAdminRoute ? 'admin' : isMyOrdersView ? 'orders' : 'home'}
-        isCartOpen={isCartOpen}
-        cartCount={cartSummary.count}
-        myOrdersCount={myOrders.length}
-        onGoHome={() => {
-          setIsCartOpen(false);
-          navigateToStore();
-        }}
-        onFocusSearch={() => {
-          setIsCartOpen(false);
-          if (isAdminRoute || isMyOrdersView || selectedProduct) {
-            navigateToStore();
-          }
-          setTimeout(() => {
-            const input = document.getElementById('header-search-input');
-            if (input) {
-              input.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              input.focus();
+      {!isAdminRoute && (
+        <>
+          <UserAuthModal
+            isOpen={showAuthModal}
+            onClose={() => {
+              setShowAuthModal(false);
+              setPendingCartAction(null);
+            }}
+            onAuthSuccess={handleUserAuth}
+            defaultLocation={customLocation ? customLocation.label : selectedZone.label}
+            promptMessage={
+              pendingCartAction
+                ? 'Cart mein item add karne ke liye pehle Sign Up / Login karein'
+                : ''
             }
-          }, 50);
-        }}
-        onOpenMyOrders={() => {
-          setIsCartOpen(false);
-          navigateToMyOrders();
-        }}
-        onOpenCart={() => setIsCartOpen((open) => !open)}
-      />
+          />
+
+          {/* Mobile Bottom Navigation Bar */}
+          <MobileBottomBar
+            activeView={isMyOrdersView ? 'orders' : 'home'}
+            isCartOpen={isCartOpen}
+            cartCount={cartSummary.count}
+            myOrdersCount={myOrders.length}
+            onGoHome={() => {
+              setIsCartOpen(false);
+              navigateToStore();
+            }}
+            onFocusSearch={() => {
+              setIsCartOpen(false);
+              if (isMyOrdersView || selectedProduct) {
+                navigateToStore();
+              }
+              setTimeout(() => {
+                const input = document.getElementById('header-search-input');
+                if (input) {
+                  input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  input.focus();
+                }
+              }, 50);
+            }}
+            onOpenMyOrders={() => {
+              setIsCartOpen(false);
+              navigateToMyOrders();
+            }}
+            onOpenCart={() => setIsCartOpen((open) => !open)}
+          />
+        </>
+      )}
     </div>
   );
 }
