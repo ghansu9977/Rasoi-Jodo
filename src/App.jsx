@@ -603,24 +603,6 @@ export default function App() {
         />
       </main>
 
-      <footer className={`bg-light-surface-container-highest dark:bg-dark-surface-container-lowest border-t border-light-outline-variant dark:border-dark-outline-variant ${isCartOpen ? 'hidden sm:block' : ''}`}>
-        <div className="max-w-[1280px] mx-auto px-gutter-md lg:px-page-margin py-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          <div>
-            <span className="font-display font-bold text-light-primary dark:text-dark-primary">
-              Rasoi Jodo
-            </span>{' '}
-            — Mandi Se Seedha Aapki Rasoi Tak.
-          </div>
-          <div className="flex flex-wrap items-center gap-gutter-md font-label text-label-md">
-            <span>5:30 AM Delivery</span>
-            <span>·</span>
-            <span>Mandi Direct Rates</span>
-            <span>·</span>
-            <span>GST Billing</span>
-          </div>
-        </div>
-      </footer>
-
       <UserAuthModal
         isOpen={showAuthModal}
         onClose={() => {
