@@ -5,6 +5,7 @@ export default function CartDrawer({
   isOpen,
   onClose,
   onBrowseProducts,
+  onViewMyOrders,
   cartItems,
   onUpdateQty,
   onPlaceOrder,
@@ -112,16 +113,30 @@ export default function CartDrawer({
             <div className="text-label-sm font-label text-light-secondary dark:text-dark-secondary pt-2 border-t border-light-outline-variant/50">
               Your order is now visible in My Orders &amp; Admin Dispatch.
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setOrderPlaced(null);
-                onClose();
-              }}
-              className="mt-3 w-full py-2.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg"
-            >
-              Continue Shopping
-            </button>
+            <div className="flex flex-col sm:flex-row gap-2 mt-3">
+              {onViewMyOrders && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrderPlaced(null);
+                    onViewMyOrders();
+                  }}
+                  className="flex-1 py-2.5 rounded-lg bg-sunrise-orange text-white font-label text-label-md font-bold"
+                >
+                  View My Orders
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setOrderPlaced(null);
+                  onClose();
+                }}
+                className="flex-1 py-2.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md font-bold"
+              >
+                Continue Shopping
+              </button>
+            </div>
           </div>
         ) : cartItems.length === 0 ? (
           <div className="text-center py-12 space-y-3">

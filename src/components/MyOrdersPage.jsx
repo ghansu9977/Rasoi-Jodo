@@ -20,6 +20,7 @@ export default function MyOrdersPage({
   orders,
   onOpenAuth,
   onLogoutUser,
+  onRefreshOrders,
   onBackToStore,
 }) {
   const [invoiceOrder, setInvoiceOrder] = useState(null);
@@ -42,6 +43,17 @@ export default function MyOrdersPage({
         </div>
 
         <div className="flex items-center gap-2">
+          {currentUser && onRefreshOrders && (
+            <button
+              type="button"
+              onClick={onRefreshOrders}
+              title="Refresh order status"
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md hover:bg-light-surface-container-high"
+            >
+              <span className="material-symbols-outlined text-[18px]">refresh</span>
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onBackToStore}

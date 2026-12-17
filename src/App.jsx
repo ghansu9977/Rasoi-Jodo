@@ -336,36 +336,39 @@ export default function App() {
     }
   };
 
-  // Sync orders from MongoDB API when available
-  useEffect(() => {
-    let active = true;
-    const loadRemoteOrders = async () => {
-      try {
-        const query = isAdminRoute && isAdminAuth
+  const syncRemoteOrders = async () => {
+    try {
+      const query =
+        isAdminRoute && isAdminAuth
           ? 'scope=admin'
           : currentUser
           ? `userId=${encodeURIComponent(currentUser.id)}&phone=${encodeURIComponent(currentUser.phone)}`
           : '';
-        if (!query) return;
-        const res = await fetch(`/api/orders?${query}`);
-        if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) return;
-        const data = await res.json();
-        if (active && Array.isArray(data.orders) && data.orders.length > 0) {
-          setOrders((prev) => {
-            const byId = new Map(prev.map((o) => [o.id, o]));
-            data.orders.forEach((o) => byId.set(o.id, o));
-            return Array.from(byId.values()).sort((a, b) => (b.createdAtTs || 0) - (a.createdAtTs || 0));
-          });
-        }
-      } catch {
-        // graceful fallback to localStorage
+      if (!query) return;
+      const res = await fetch(`/api/orders?${query}`);
+      if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) return;
+      const data = await res.json();
+      if (Array.isArray(data.orders)) {
+        setOrders((prev) => {
+          const byId = new Map(prev.map((o) => [o.id, o]));
+          data.orders.forEach((o) => byId.set(o.id, o));
+          return Array.from(byId.values()).sort(
+            (a, b) => (b.createdAtTs || 0) - (a.createdAtTs || 0)
+          );
+        });
       }
-    };
-    loadRemoteOrders();
-    return () => {
-      active = false;
-    };
-  }, [currentUser, isAdminRoute, isAdminAuth]);
+    } catch {
+      // graceful fallback to localStorage
+    }
+  };
+
+  // Sync orders from MongoDB API on mount/auth change and periodically
+  useEffect(() => {
+    syncRemoteOrders();
+    if (!(isAdminRoute && isAdminAuth) && !(isMyOrdersView && currentUser)) return;
+    const interval = setInterval(syncRemoteOrders, 15000);
+    return () => clearInterval(interval);
+  }, [currentUser, isAdminRoute, isAdminAuth, isMyOrdersView]);
 
   const cartSummary = useMemo(() => {
     const items = [];
@@ -413,11 +416,12 @@ export default function App() {
       minute: '2-digit',
     });
 
+    const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
     const newOrder = {
       id: `RJ-${Math.floor(100000 + Math.random() * 900000)}`,
       userId: currentUser?.id || null,
       kitchenName,
-      phone,
+      phone: cleanPhone || phone,
       location: customLocation ? customLocation.label : selectedZone.label,
       slot: selectedZone.slot,
       status: 'Pending',
@@ -538,6 +542,7 @@ export default function App() {
               onUpdateOrder={handleUpdateOrder}
               onCreateOrder={handleCreateOrder}
               onDeleteOrder={handleDeleteOrder}
+              onRefreshOrders={syncRemoteOrders}
               onBackToStore={navigateToStore}
               onLogout={handleAdminLogout}
             />
@@ -553,6 +558,7 @@ export default function App() {
             orders={myOrders}
             onOpenAuth={() => setShowAuthModal(true)}
             onLogoutUser={handleLogoutUser}
+            onRefreshOrders={syncRemoteOrders}
             onBackToStore={navigateToStore}
           />
         ) : selectedProduct ? (
@@ -590,6 +596,10 @@ export default function App() {
               const el = document.getElementById('catalog');
               if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }, 50);
+          }}
+          onViewMyOrders={() => {
+            setIsCartOpen(false);
+            navigateToMyOrders();
           }}
           cartItems={cartSummary.items}
           onUpdateQty={updateQty}

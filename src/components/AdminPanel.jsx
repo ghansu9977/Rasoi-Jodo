@@ -23,6 +23,7 @@ export default function AdminPanel({
   onUpdateOrder,
   onCreateOrder,
   onDeleteOrder,
+  onRefreshOrders,
   onBackToStore,
   onLogout,
 }) {
@@ -162,6 +163,19 @@ export default function AdminPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {onRefreshOrders && (
+            <button
+              type="button"
+              onClick={onRefreshOrders}
+              title="Refresh orders from server"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container font-label text-label-md hover:bg-light-surface-container-high"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                refresh
+              </span>
+              <span>Sync</span>
+            </button>
+          )}
           {onCreateOrder && (
             <button
               type="button"
