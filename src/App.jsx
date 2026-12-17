@@ -515,6 +515,7 @@ export default function App() {
           if (selectedProduct) setSelectedProduct(null);
           if (isAdminRoute) navigateToStore();
         }}
+        hideMobileSearch={isMyOrdersView || isCartOpen}
         onGoHome={navigateToStore}
         onOpenMyOrders={navigateToMyOrders}
         currentUser={currentUser}

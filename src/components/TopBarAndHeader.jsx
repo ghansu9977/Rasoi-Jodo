@@ -9,6 +9,7 @@ export default function TopBarAndHeader({
   onSelectZone,
   searchQuery,
   onSearchChange,
+  hideMobileSearch = false,
   onGoHome,
   onOpenMyOrders,
   currentUser,
@@ -233,7 +234,7 @@ export default function TopBarAndHeader({
           </div>
 
           {/* Search Bar (Mobile Row 2 / Desktop Center) */}
-          <div className="w-full md:flex-1 md:min-w-[180px] md:max-w-md relative">
+          <div className={`${hideMobileSearch ? 'hidden md:block' : 'w-full'} md:flex-1 md:min-w-[180px] md:max-w-md relative`}>
             <span
               className="material-symbols-outlined text-[18px] text-light-outline dark:text-dark-outline absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
