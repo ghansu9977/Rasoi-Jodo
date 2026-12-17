@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import { formatPackSize } from '../data/catalog';
 
 function computeItemAmount(item) {
@@ -9,6 +11,161 @@ function computeItemAmount(item) {
 
 function formatINR(num) {
   return `₹${Number(num || 0).toLocaleString('en-IN')}`;
+}
+
+function formatRs(num) {
+  return `Rs. ${Number(num || 0).toLocaleString('en-IN')}`;
+}
+
+function buildPdfDocument(order, totalAmount, packedAmount, packedCount) {
+  const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+
+  // Header Banner
+  doc.setFillColor(14, 63, 36); // #0E3F24
+  doc.rect(0, 0, pageWidth, 86, 'F');
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(20);
+  doc.text('RASOI JODO', 36, 36);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor(235, 240, 235);
+  doc.text('Mandi Se Seedha Aapki Rasoi Tak. | B2B Wholesale Supply', 36, 54);
+  doc.text('Supplier Hub: Choithram Sabzi Mandi, Indore, MP', 36, 68);
+
+  doc.setTextColor(246, 193, 90); // #F6C15A
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(16);
+  doc.text('INVOICE', pageWidth - 36, 34, { align: 'right' });
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.text(`Invoice No: INV-${order.id}`, pageWidth - 36, 50, { align: 'right' });
+  doc.text(`Date: ${order.createdAtLabel}`, pageWidth - 36, 64, { align: 'right' });
+
+  // Billed To & Delivery Info Box
+  doc.setFillColor(251, 243, 225); // #FBF3E1
+  doc.roundedRect(36, 102, pageWidth - 72, 76, 6, 6, 'F');
+
+  doc.setTextColor(107, 114, 128);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.text('BILLED TO (KITCHEN / VENDOR)', 48, 119);
+  doc.text('DELIVERY DETAILS', pageWidth - 48, 119, { align: 'right' });
+
+  doc.setTextColor(31, 27, 17);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.text(String(order.kitchenName || 'Vendor'), 48, 136);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.text(`Phone: ${order.phone || '-'}`, 48, 151);
+  if (order.gstin) {
+    doc.text(`GSTIN: ${order.gstin}`, 48, 165);
+  }
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.text(String(order.location || 'Indore, MP'), pageWidth - 48, 136, { align: 'right' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.text(`Slot: ${order.slot || 'Morning Delivery'}`, pageWidth - 48, 151, { align: 'right' });
+  doc.setTextColor(14, 63, 36);
+  doc.setFont('helvetica', 'bold');
+  doc.text(`Order ID: ${order.id}  |  Status: ${order.status}`, pageWidth - 48, 165, { align: 'right' });
+
+  // Itemized Table
+  const tableRows = order.items.map((item, idx) => {
+    const wt = Number((item.packSize * item.qty).toFixed(2));
+    const rate = Number(item.ratePerKg) || 0;
+    const amt = computeItemAmount(item);
+    return [
+      String(idx + 1),
+      String(item.name || ''),
+      `${formatPackSize(item.packSize, item.unit)} x ${item.qty}`,
+      `${wt} ${item.unit}`,
+      `Rs. ${rate}`,
+      item.packed ? 'Done' : 'Pending',
+      formatRs(amt),
+    ];
+  });
+
+  autoTable(doc, {
+    startY: 192,
+    margin: { left: 36, right: 36 },
+    head: [['#', 'Item', 'Pack x Qty', 'Weight', 'Rate/kg', 'Status', 'Amount']],
+    body: tableRows,
+    styles: {
+      font: 'helvetica',
+      fontSize: 9,
+      cellPadding: 6,
+      textColor: [31, 27, 17],
+    },
+    headStyles: {
+      fillColor: [14, 63, 36],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+    },
+    alternateRowStyles: {
+      fillColor: [250, 248, 243],
+    },
+    columnStyles: {
+      0: { halign: 'center', cellWidth: 26 },
+      2: { halign: 'right' },
+      3: { halign: 'right' },
+      4: { halign: 'right' },
+      5: { halign: 'center' },
+      6: { halign: 'right', fontStyle: 'bold' },
+    },
+  });
+
+  const finalY = (doc.lastAutoTable?.finalY || 240) + 18;
+
+  // Summary & Grand Total Box
+  doc.setTextColor(75, 85, 99);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.text(`Total Items: ${order.items.length}`, 36, finalY + 12);
+  doc.text(`Total Weight: ${order.totalWeightKg} kg`, 36, finalY + 27);
+  doc.text(`Packed / Done: ${packedCount}/${order.items.length} (${formatRs(packedAmount)})`, 36, finalY + 42);
+  if (order.notes) {
+    doc.setTextColor(146, 64, 14);
+    doc.text(`Note: ${order.notes}`, 36, finalY + 58, { maxWidth: pageWidth - 270 });
+  }
+
+  // Grand Total Card
+  doc.setFillColor(14, 63, 36);
+  doc.roundedRect(pageWidth - 216, finalY, 180, 56, 6, 6, 'F');
+  doc.setTextColor(220, 230, 220);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.text('GRAND TOTAL', pageWidth - 50, finalY + 18, { align: 'right' });
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(17);
+  doc.text(formatRs(totalAmount), pageWidth - 50, finalY + 42, { align: 'right' });
+
+  // Footer
+  const pageHeight = doc.internal.pageSize.getHeight();
+  doc.setDrawColor(220, 220, 215);
+  doc.line(36, pageHeight - 46, pageWidth - 36, pageHeight - 46);
+  doc.setTextColor(107, 114, 128);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.text(
+    'Thank you for ordering with Rasoi Jodo · Choithram Sabzi Mandi Direct, Indore · https://rasoijodo.vercel.app',
+    pageWidth / 2,
+    pageHeight - 28,
+    { align: 'center' }
+  );
+
+  return doc;
 }
 
 function buildInvoiceText(order, totalAmount, packedAmount, packedCount) {
@@ -181,17 +338,39 @@ export default function InvoiceModal({ order, onClose }) {
     }
   };
 
-  const handleDownloadHtml = () => {
-    const html = buildDownloadHtml(order, totalAmount, packedAmount, packedItems.length);
-    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `RasoiJodo-Invoice-${order.id}.html`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+  const handleDownloadPdf = () => {
+    const doc = buildPdfDocument(order, totalAmount, packedAmount, packedItems.length);
+    doc.save(`RasoiJodo-Invoice-${order.id}.pdf`);
+  };
+
+  const handleSharePdf = async () => {
+    const doc = buildPdfDocument(order, totalAmount, packedAmount, packedItems.length);
+    const pdfBlob = doc.output('blob');
+    const fileName = `RasoiJodo-Invoice-${order.id}.pdf`;
+    const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+    const text = buildInvoiceText(order, totalAmount, packedAmount, packedItems.length);
+
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+          await navigator.share({
+            title: `Rasoi Jodo Invoice ${order.id}`,
+            text: `Rasoi Jodo Invoice (${order.id}) - ${formatINR(totalAmount)}`,
+            files: [pdfFile],
+          });
+          return;
+        }
+        await navigator.share({
+          title: `Rasoi Jodo Invoice ${order.id}`,
+          text,
+        });
+        return;
+      } catch {
+        // user cancelled or share unsupported
+      }
+    }
+    doc.save(fileName);
+    handleWhatsAppShare();
   };
 
   const handlePrintPdf = () => {
@@ -258,10 +437,10 @@ export default function InvoiceModal({ order, onClose }) {
             </div>
             <div className="sm:text-right">
               <div className="font-mono text-mono-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
-                {order.id}
+                INV-{order.id}
               </div>
-              <div className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {order.createdAtLabel}
+              <div className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Order: {order.id} · {order.createdAtLabel}
               </div>
               <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
                 {order.status}
@@ -395,54 +574,52 @@ export default function InvoiceModal({ order, onClose }) {
         </div>
 
         {/* Action Footer */}
-        <div className="px-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-high border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
-          <div className="flex flex-wrap items-center gap-gutter-sm">
+        <div className="px-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-high border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleSharePdf}
+              className="px-3 py-2 rounded-lg bg-[#176D14] text-white font-label text-label-md inline-flex items-center gap-1.5 hover:opacity-90 shadow-xs"
+            >
+              <span className="material-symbols-outlined text-[18px]">share</span>
+              <span>Share PDF</span>
+            </button>
             <button
               type="button"
               onClick={handleWhatsAppShare}
-              className="px-3 py-2 rounded bg-[#176D14] text-white font-label text-label-md inline-flex items-center gap-1.5 hover:opacity-90"
+              className="px-3 py-2 rounded-lg border border-[#176D14]/40 text-[#176D14] dark:text-dark-secondary font-label text-label-md inline-flex items-center gap-1.5 hover:bg-[#176D14]/10"
             >
-              <span className="material-symbols-outlined text-[18px]">share</span>
-              WhatsApp Share
+              <span className="material-symbols-outlined text-[18px]">chat</span>
+              <span>WhatsApp</span>
             </button>
-            {typeof navigator !== 'undefined' && navigator.share && (
-              <button
-                type="button"
-                onClick={handleNativeShare}
-                className="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container font-label text-label-md inline-flex items-center gap-1.5 hover:bg-light-surface-container"
-              >
-                <span className="material-symbols-outlined text-[18px]">ios_share</span>
-                Share
-              </button>
-            )}
             <button
               type="button"
               onClick={handleCopyText}
-              className="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container font-label text-label-md inline-flex items-center gap-1.5 hover:bg-light-surface-container"
+              className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container font-label text-label-md inline-flex items-center gap-1.5 hover:bg-light-surface-container"
             >
               <span className="material-symbols-outlined text-[18px]">
                 {copied ? 'check' : 'content_copy'}
               </span>
-              {copied ? 'Copied!' : 'Copy'}
+              <span>{copied ? 'Copied!' : 'Copy'}</span>
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-gutter-sm">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={handleDownloadHtml}
-              className="px-3 py-2 rounded border border-light-primary text-light-primary dark:border-dark-primary dark:text-dark-primary font-label text-label-md inline-flex items-center gap-1.5 hover:bg-light-primary/5"
+              onClick={handleDownloadPdf}
+              className="px-3.5 py-2 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center gap-1.5 hover:opacity-90 shadow-xs"
             >
               <span className="material-symbols-outlined text-[18px]">download</span>
-              Download
+              <span>Download PDF</span>
             </button>
             <button
               type="button"
               onClick={handlePrintPdf}
-              className="px-3 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center gap-1.5 hover:opacity-90"
+              className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container font-label text-label-md inline-flex items-center gap-1.5 hover:bg-light-surface-container"
             >
               <span className="material-symbols-outlined text-[18px]">print</span>
-              Print / PDF
+              <span>Print</span>
             </button>
           </div>
         </div>
