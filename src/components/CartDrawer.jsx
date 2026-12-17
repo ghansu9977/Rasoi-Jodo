@@ -4,6 +4,7 @@ import { formatPackSize } from '../data/catalog';
 export default function CartDrawer({
   isOpen,
   onClose,
+  onBrowseProducts,
   cartItems,
   onUpdateQty,
   onPlaceOrder,
@@ -148,8 +149,11 @@ export default function CartDrawer({
               </p>
               <button
                 type="button"
-                onClick={onClose}
-                className="mt-2 px-5 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-white font-label text-label-md font-semibold"
+                onClick={() => {
+                  onClose();
+                  if (onBrowseProducts) onBrowseProducts();
+                }}
+                className="mt-2 px-5 py-2.5 rounded-lg bg-light-primary dark:bg-dark-primary text-white font-label text-label-md font-semibold shadow-xs"
               >
                 Browse Vegetables
               </button>
@@ -296,7 +300,7 @@ export default function CartDrawer({
 
         {/* Footer Totals */}
         {cartItems.length > 0 && !orderPlaced && (
-          <div className="p-gutter-md pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container space-y-2 shrink-0">
+          <div className="p-3.5 sm:p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container space-y-2 shrink-0">
             <div className="flex justify-between text-body-md">
               <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 Total Weight

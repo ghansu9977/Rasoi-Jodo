@@ -608,6 +608,13 @@ export default function App() {
       <CartDrawer
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
+        onBrowseProducts={() => {
+          navigateToStore();
+          setTimeout(() => {
+            const el = document.getElementById('catalog');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 50);
+        }}
         cartItems={cartSummary.items}
         onUpdateQty={updateQty}
         onPlaceOrder={handlePlaceOrder}
