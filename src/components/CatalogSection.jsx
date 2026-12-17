@@ -113,44 +113,31 @@ function ProductCard({ product, cart, onUpdateQty, onSelectProduct }) {
           </button>
         </div>
 
-        {/* Pack Size + Custom Weight Selector (Single clean row on mobile) */}
-        <div className="mt-1 sm:mt-2 px-0.5 sm:px-0">
-          <span className="hidden sm:block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1.5">
+        {/* Pack Size + Custom Weight Dropdown */}
+        <div className="mt-1.5 sm:mt-2 px-0.5 sm:px-0">
+          <label className="hidden sm:block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1">
             Weight / Pack (Min {formatPackSize(product.minimumOrderQty, product.unit)}):
-          </span>
-          <div className="flex flex-nowrap sm:flex-wrap items-center gap-1 sm:gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-            {(product.packSizes || []).map((size) => {
-              const isActive = !isCustomMode && selectedPack === size;
-              return (
-                <button
-                  key={size}
-                  type="button"
-                  onClick={() => {
-                    setIsCustomMode(false);
-                    setSelectedPack(size);
-                  }}
-                  className={`shrink-0 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-sm font-label text-[11px] sm:text-label-sm border transition-colors ${
-                    isActive
-                      ? 'bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary border-light-primary dark:border-dark-primary font-semibold'
-                      : 'bg-[#F7F8F7] dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border-light-outline-variant/70 dark:border-dark-outline-variant hover:bg-light-surface-container-high'
-                  }`}
-                >
-                  {formatPackSize(size, product.unit)}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => setIsCustomMode(true)}
-              className={`shrink-0 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-sm font-label text-[11px] sm:text-label-sm border transition-colors ${
-                isCustomMode
-                  ? 'bg-sunrise-orange/15 text-sunrise-orange border-sunrise-orange font-semibold'
-                  : 'bg-[#F7F8F7] dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant border-dashed border-light-outline-variant dark:border-dark-outline-variant hover:border-sunrise-orange'
-              }`}
-            >
-              Custom
-            </button>
-          </div>
+          </label>
+          <select
+            aria-label={`Select weight for ${product.name}`}
+            value={isCustomMode ? '__custom__' : String(selectedPack)}
+            onChange={(e) => {
+              if (e.target.value === '__custom__') {
+                setIsCustomMode(true);
+              } else {
+                setIsCustomMode(false);
+                setSelectedPack(Number(e.target.value));
+              }
+            }}
+            className="w-full px-2.5 py-1.5 rounded-lg sm:rounded border border-light-outline-variant/80 dark:border-dark-outline-variant bg-[#F7F8F7] dark:bg-dark-surface-container-high font-label text-[12px] sm:text-label-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-1 focus:ring-light-primary cursor-pointer"
+          >
+            {(product.packSizes || []).map((size) => (
+              <option key={size} value={String(size)}>
+                {formatPackSize(size, product.unit)}
+              </option>
+            ))}
+            <option value="__custom__">Custom Weight ({product.unit})...</option>
+          </select>
 
           {isCustomMode && (
             <div className="mt-1.5 flex items-center gap-1.5">
@@ -162,9 +149,9 @@ function ProductCard({ product, cart, onUpdateQty, onSelectProduct }) {
                 onChange={(e) => setCustomWeight(e.target.value)}
                 placeholder="e.g. 22"
                 aria-label={`Custom weight in ${product.unit} for ${product.name}`}
-                className="w-20 sm:w-24 px-2 py-1 rounded border border-sunrise-orange/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-high font-mono text-[12px] sm:text-mono-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-1 focus:ring-sunrise-orange"
+                className="w-full px-2.5 py-1 rounded border border-sunrise-orange/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-high font-mono text-[12px] sm:text-mono-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-1 focus:ring-sunrise-orange"
               />
-              <span className="font-label text-[11px] sm:text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span className="font-label text-[11px] sm:text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
                 {product.unit}
               </span>
             </div>
