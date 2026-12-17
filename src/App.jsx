@@ -21,7 +21,7 @@ const INITIAL_SAMPLE_ORDERS = [
     id: 'RJ-482190',
     kitchenName: 'Spice Garden Cloud Kitchen',
     phone: '9876543210',
-    location: 'Indiranagar, Bengaluru',
+    location: 'Vijay Nagar, Indore',
     slot: 'Tomorrow 5:30 AM – 7:00 AM',
     status: 'Pending',
     notes: 'Medium-large potatoes preferred',
@@ -37,7 +37,7 @@ const INITIAL_SAMPLE_ORDERS = [
     id: 'RJ-482194',
     kitchenName: 'Tandoor House & Caterers',
     phone: '9988776655',
-    location: 'Koramangala, Bengaluru',
+    location: 'Palasia, Indore',
     slot: 'Tomorrow 5:45 AM – 7:15 AM',
     status: 'Pending',
     notes: '',
@@ -164,7 +164,7 @@ export default function App() {
             addr.city_district ||
             addr.town ||
             addr.city ||
-            'Current Location';
+            'Indore, Madhya Pradesh';
           const city = addr.city || addr.state_district || addr.state || '';
           const label = city && area !== city ? `${area}, ${city}` : area;
           setCustomLocation({ lat, lng, label });

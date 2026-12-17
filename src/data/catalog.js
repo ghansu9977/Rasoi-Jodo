@@ -2,28 +2,28 @@ import productsData from './products.json';
 
 export const DELIVERY_ZONES = [
   {
-    id: 'indiranagar',
-    label: 'Indiranagar, Bengaluru',
+    id: 'indore-central',
+    label: 'Indore, Madhya Pradesh',
     slot: 'Tomorrow 5:30 AM – 7:00 AM',
-    hub: 'Yeshwanthpur APMC Hub',
+    hub: 'Choithram Sabzi Mandi Hub',
   },
   {
-    id: 'koramangala',
-    label: 'Koramangala, Bengaluru',
+    id: 'vijay-nagar',
+    label: 'Vijay Nagar, Indore',
     slot: 'Tomorrow 5:45 AM – 7:15 AM',
-    hub: 'Madiwala Cold Hub',
+    hub: 'Choithram Sabzi Mandi Hub',
   },
   {
-    id: 'hsr',
-    label: 'HSR Layout, Bengaluru',
+    id: 'palasia',
+    label: 'Palasia, Indore',
     slot: 'Tomorrow 6:00 AM – 7:30 AM',
-    hub: 'Madiwala Cold Hub',
+    hub: 'Choithram Sabzi Mandi Hub',
   },
   {
-    id: 'whitefield',
-    label: 'Whitefield, Bengaluru',
+    id: 'bhawarkuan',
+    label: 'Bhawarkuan, Indore',
     slot: 'Tomorrow 6:15 AM – 7:45 AM',
-    hub: 'KR Puram Mandi Hub',
+    hub: 'Choithram Sabzi Mandi Hub',
   },
 ];
 
