@@ -48,7 +48,7 @@ export default function MyOrdersPage({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-light-primary text-white font-label text-label-md hover:opacity-95"
           >
             <span className="material-symbols-outlined text-[18px]">storefront</span>
-            <span>Browse Mandi</span>
+            <span>Browse Products</span>
           </button>
           {currentUser && (
             <button
