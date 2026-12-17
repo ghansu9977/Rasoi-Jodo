@@ -528,7 +528,8 @@ export default function App() {
       />
 
       <main className="flex-1">
-        {isAdminRoute ? (
+        <div className={isCartOpen ? 'hidden sm:block' : ''}>
+          {isAdminRoute ? (
           isAdminAuth ? (
             <AdminPanel
               orders={orders}
@@ -575,11 +576,33 @@ export default function App() {
               onUpdateQty={updateQty}
               onSelectProduct={setSelectedProduct}
             />
-          </>
-        )}
+            </>
+          )}
+        </div>
+
+        <CartDrawer
+          isOpen={isCartOpen}
+          onClose={() => setIsCartOpen(false)}
+          onBrowseProducts={() => {
+            navigateToStore();
+            setTimeout(() => {
+              const el = document.getElementById('catalog');
+              if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 50);
+          }}
+          cartItems={cartSummary.items}
+          onUpdateQty={updateQty}
+          onPlaceOrder={handlePlaceOrder}
+          selectedZone={selectedZone}
+          customLocation={customLocation}
+          currentUser={currentUser}
+          gstin={gstin}
+          onGstinChange={setGstin}
+          grandTotal={cartSummary.grandTotal}
+        />
       </main>
 
-      <footer className="bg-light-surface-container-highest dark:bg-dark-surface-container-lowest border-t border-light-outline-variant dark:border-dark-outline-variant">
+      <footer className={`bg-light-surface-container-highest dark:bg-dark-surface-container-lowest border-t border-light-outline-variant dark:border-dark-outline-variant ${isCartOpen ? 'hidden sm:block' : ''}`}>
         <div className="max-w-[1280px] mx-auto px-gutter-md lg:px-page-margin py-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
           <div>
             <span className="font-display font-bold text-light-primary dark:text-dark-primary">
@@ -604,27 +627,6 @@ export default function App() {
           </div>
         </div>
       </footer>
-
-      <CartDrawer
-        isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
-        onBrowseProducts={() => {
-          navigateToStore();
-          setTimeout(() => {
-            const el = document.getElementById('catalog');
-            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }, 50);
-        }}
-        cartItems={cartSummary.items}
-        onUpdateQty={updateQty}
-        onPlaceOrder={handlePlaceOrder}
-        selectedZone={selectedZone}
-        customLocation={customLocation}
-        currentUser={currentUser}
-        gstin={gstin}
-        onGstinChange={setGstin}
-        grandTotal={cartSummary.grandTotal}
-      />
 
       <UserAuthModal
         isOpen={showAuthModal}
