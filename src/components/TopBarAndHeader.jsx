@@ -169,7 +169,7 @@ export default function TopBarAndHeader({
                 <img
                   src="/rasoi-jodo-logo.jpg"
                   alt="Rasoi Jodo"
-                  className="w-9 h-9 md:w-10 md:h-10 rounded-lg object-cover border border-light-outline-variant/60 dark:border-dark-outline-variant/60 shadow-xs"
+                  className="w-11 h-11 md:w-12 md:h-12 rounded-xl object-contain bg-white p-0.5 border border-light-outline-variant/70 dark:border-dark-outline-variant/60 shadow-sm"
                 />
               </a>
 
