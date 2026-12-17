@@ -15,6 +15,7 @@ const ORDERS_STORAGE_KEY = 'rasoi_jodo_orders_v1';
 const ADMIN_SESSION_KEY = 'rasoi_jodo_admin_session';
 const USER_SESSION_KEY = 'rasoi_jodo_user_v1';
 const LOCAL_USERS_KEY = 'rasoi_jodo_local_users_v1';
+const CART_STORAGE_KEY = 'rasoi_jodo_cart_v1';
 
 function checkIsAdminUrl() {
   const path = window.location.pathname.replace(/\/+$/, '');
@@ -158,7 +159,22 @@ export default function App() {
     }
   }, [orders]);
 
-  const [cart, setCart] = useState({});
+  const [cart, setCart] = useState(() => {
+    try {
+      const saved = localStorage.getItem(CART_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [cart]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -503,6 +519,7 @@ export default function App() {
         onOpenMyOrders={navigateToMyOrders}
         currentUser={currentUser}
         onOpenAuth={() => setShowAuthModal(true)}
+        onLogoutUser={handleLogoutUser}
         cartCount={cartSummary.count}
         cartTotal={cartSummary.grandTotal}
         onOpenCart={() => setIsCartOpen(true)}

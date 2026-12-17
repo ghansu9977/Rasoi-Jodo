@@ -27,6 +27,12 @@ export default function CartDrawer({
     }
   }, [currentUser]);
 
+  React.useEffect(() => {
+    if (!isOpen) {
+      setOrderPlaced(null);
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const totalWeightKg = cartItems.reduce(
@@ -62,7 +68,10 @@ export default function CartDrawer({
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/50 backdrop-blur-xs"
-        onClick={onClose}
+        onClick={() => {
+          setOrderPlaced(null);
+          onClose();
+        }}
         aria-hidden="true"
       />
 
@@ -140,18 +149,27 @@ export default function CartDrawer({
               {cartItems.map(({ cartKey, product, packSize, qty, lineTotal }) => (
                 <div
                   key={cartKey}
-                  className="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex items-start justify-between gap-3"
+                  className="p-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex items-start justify-between gap-3"
                 >
-                  <div className="min-w-0">
-                    <h3 className="font-title text-title-md leading-snug">
-                      {product.name}{' '}
-                      <span className="text-body-md font-normal text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        ({product.nameHi})
-                      </span>
-                    </h3>
-                    <div className="text-label-sm font-label text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
-                      Pack: {formatPackSize(packSize, product.unit)} · Weight:{' '}
-                      <strong>{formatPackSize(packSize * qty, product.unit)}</strong>
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    {product.image && (
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        className="w-12 h-12 rounded-md object-contain bg-white p-1 border border-light-outline-variant/50 shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <h3 className="font-title text-title-md leading-snug">
+                        {product.name}{' '}
+                        <span className="text-body-md font-normal text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          ({product.nameHi})
+                        </span>
+                      </h3>
+                      <div className="text-label-sm font-label text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
+                        Pack: {formatPackSize(packSize, product.unit)} · Weight:{' '}
+                        <strong>{formatPackSize(packSize * qty, product.unit)}</strong>
+                      </div>
                     </div>
                   </div>
 
