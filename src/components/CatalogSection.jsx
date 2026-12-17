@@ -44,7 +44,7 @@ function ProductCard({ product, cart, onUpdateQty, onSelectProduct }) {
       <div>
         {/* Image Box + Title (Blinkit-style on mobile, horizontal on desktop) */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-start gap-2 sm:gap-3 mb-1.5 sm:mb-3">
-          <div className="relative shrink-0">
+          <div className="relative shrink-0 bg-[#F4F6F4] dark:bg-white/95 rounded-xl sm:rounded-md">
             <button
               type="button"
               onClick={() => onSelectProduct(product)}
@@ -57,7 +57,7 @@ function ProductCard({ product, cart, onUpdateQty, onSelectProduct }) {
                   loading="lazy"
                   referrerPolicy="no-referrer"
                   onError={() => setImgFailed(true)}
-                  className="w-full aspect-square sm:w-20 sm:h-20 rounded-xl sm:rounded-md object-contain bg-[#F4F6F4] dark:bg-white/95 p-3 sm:p-1 group-hover:scale-[1.03] transition-transform"
+                  className="w-full aspect-square sm:w-20 sm:h-20 rounded-xl sm:rounded-md object-contain mix-blend-multiply p-3 sm:p-1 group-hover:scale-[1.03] transition-transform"
                 />
               ) : (
                 <div
@@ -366,7 +366,7 @@ export default function CatalogSection({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-gutter-md">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
           {products.map((product) => (
             <ProductCard
               key={product.id}

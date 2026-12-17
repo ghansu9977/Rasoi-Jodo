@@ -127,21 +127,45 @@ export default function HeroAndTicker({ selectedZone }) {
 
       {/* Responsive Hero Carousel */}
       <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant">
-        <div className="max-w-[1280px] mx-auto px-3 sm:px-gutter-md lg:px-page-margin py-3 sm:py-gutter-md">
+        <div className="max-w-[1280px] mx-auto px-3 sm:px-gutter-md lg:px-page-margin py-3 sm:py-5">
           <div
             onMouseEnter={() => setPaused(true)}
             onMouseLeave={() => setPaused(false)}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="relative overflow-hidden rounded-2xl bg-[#0E3F24] text-white shadow-md px-4 py-4 sm:px-8 sm:py-7 lg:px-10 lg:py-8"
+            className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B361E] via-[#0E3F24] to-[#155732] text-white shadow-lg px-4 py-4 sm:px-8 sm:py-6 lg:px-10 lg:py-7"
           >
-            {/* Subtle decorative concentric ring on right */}
+            {/* Subtle decorative concentric rings on right */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -right-10 sm:-right-6 top-1/2 -translate-y-1/2 w-48 h-48 sm:w-72 sm:h-72 lg:w-88 lg:h-88 rounded-full bg-white/[0.04]"
+              className="pointer-events-none absolute -right-12 sm:-right-8 top-1/2 -translate-y-1/2 w-52 h-52 sm:w-80 sm:h-80 lg:w-96 lg:h-96 rounded-full bg-white/[0.04]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-4 sm:right-4 top-1/2 -translate-y-1/2 w-40 h-40 sm:w-64 sm:h-64 lg:w-72 lg:h-72 rounded-full bg-white/[0.04]"
             />
 
-            <div className="relative z-10 flex items-center justify-between gap-3 sm:gap-6">
+            {/* Desktop Prev / Next Arrows */}
+            <button
+              type="button"
+              aria-label="Previous slide"
+              onClick={() =>
+                setActiveSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
+              }
+              className="hidden lg:flex absolute left-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 text-white items-center justify-center transition-colors backdrop-blur-xs"
+            >
+              <span className="material-symbols-outlined text-[18px]">chevron_left</span>
+            </button>
+            <button
+              type="button"
+              aria-label="Next slide"
+              onClick={() => setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length)}
+              className="hidden lg:flex absolute right-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 text-white items-center justify-center transition-colors backdrop-blur-xs"
+            >
+              <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+            </button>
+
+            <div className="relative z-10 flex items-center justify-between gap-3 sm:gap-8 lg:px-4">
               {/* Left Copy & CTA */}
               <div className="min-w-0 flex-1 max-w-xl">
                 <div className="inline-flex items-center gap-1.5 font-label text-[10px] sm:text-label-sm tracking-wider uppercase text-white/90 mb-1.5 sm:mb-2">
@@ -149,7 +173,7 @@ export default function HeroAndTicker({ selectedZone }) {
                   <span>{slide.eyebrow}</span>
                 </div>
 
-                <h1 className="font-display text-[21px] leading-[1.15] sm:text-[34px] lg:text-[42px] font-bold tracking-tight">
+                <h1 className="font-display text-[21px] leading-[1.12] sm:text-[34px] lg:text-[42px] font-bold tracking-tight">
                   <span className="block text-white">{slide.titleLine1}</span>
                   <span className="block text-[#F6C15A]">{slide.titleLine2}</span>
                 </h1>
@@ -158,7 +182,7 @@ export default function HeroAndTicker({ selectedZone }) {
                   {slide.subtitle}
                 </p>
 
-                <div className="mt-3 sm:mt-5 flex items-center gap-3">
+                <div className="mt-3 sm:mt-5 flex flex-wrap items-center gap-2 sm:gap-3">
                   <button
                     type="button"
                     onClick={scrollToCatalog}
@@ -167,6 +191,19 @@ export default function HeroAndTicker({ selectedZone }) {
                     <span>{slide.cta}</span>
                     <span aria-hidden="true">→</span>
                   </button>
+
+                  {/* Integrated Trust Badges on Desktop */}
+                  <div className="hidden md:flex items-center gap-2 text-[11px] font-label text-white/90">
+                    <span className="px-2.5 py-1 rounded-full bg-white/10 border border-white/15">
+                      {selectedZone.slot}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-full bg-white/10 border border-white/15">
+                      {selectedZone.hub}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-full bg-white/10 border border-white/15">
+                      GST Invoice
+                    </span>
+                  </div>
                 </div>
 
                 {/* Carousel Dots */}
@@ -188,28 +225,28 @@ export default function HeroAndTicker({ selectedZone }) {
                 </div>
               </div>
 
-              {/* Right Circular Cream Vegetable Showcase */}
+              {/* Right Circular Studio Vegetable Showcase (seamless mix-blend-multiply on pure white) */}
               <div className="shrink-0 relative flex items-center justify-center">
-                <div className="w-28 h-28 sm:w-48 sm:h-48 lg:w-60 lg:h-60 rounded-full bg-[#FAF6EC] shadow-inner p-2 sm:p-4 flex items-center justify-center relative overflow-hidden">
+                <div className="w-28 h-28 sm:w-48 sm:h-48 lg:w-60 lg:h-60 rounded-full bg-white shadow-xl p-2 sm:p-4 flex items-center justify-center relative overflow-hidden">
                   {slideProducts[0]?.image && (
                     <img
                       src={slideProducts[0].image}
                       alt={slideProducts[0].name}
-                      className="w-[56%] h-[56%] object-contain absolute top-2 sm:top-3 right-2 sm:right-4 drop-shadow-sm"
+                      className="w-[58%] h-[58%] object-contain mix-blend-multiply absolute top-2 sm:top-3 right-2 sm:right-4"
                     />
                   )}
                   {slideProducts[1]?.image && (
                     <img
                       src={slideProducts[1].image}
                       alt={slideProducts[1].name}
-                      className="w-[46%] h-[46%] object-contain absolute bottom-2 sm:bottom-3 left-2 sm:left-4 drop-shadow-sm"
+                      className="w-[48%] h-[48%] object-contain mix-blend-multiply absolute bottom-2 sm:bottom-3 left-2 sm:left-4"
                     />
                   )}
                   {slideProducts[2]?.image && (
                     <img
                       src={slideProducts[2].image}
                       alt={slideProducts[2].name}
-                      className="w-[40%] h-[40%] object-contain absolute bottom-2 sm:bottom-4 right-2 sm:right-4 drop-shadow-sm"
+                      className="w-[42%] h-[42%] object-contain mix-blend-multiply absolute bottom-2 sm:bottom-4 right-2 sm:right-4"
                     />
                   )}
                 </div>
@@ -217,26 +254,26 @@ export default function HeroAndTicker({ selectedZone }) {
             </div>
           </div>
 
-          {/* Slim Zone & Dispatch Strip */}
-          <div className="mt-2.5 flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto no-scrollbar">
-            <div className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant/70 dark:border-dark-outline-variant text-[11px] sm:text-label-sm font-label">
-              <span className="material-symbols-outlined text-[15px] text-sunrise-orange" aria-hidden="true">
+          {/* Slim Zone Strip on Mobile Only (already integrated inside card on desktop) */}
+          <div className="md:hidden mt-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <span className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant/60 text-[10px] font-label">
+              <span className="material-symbols-outlined text-[13px] text-sunrise-orange" aria-hidden="true">
                 local_shipping
               </span>
-              <span>{selectedZone.slot}</span>
-            </div>
-            <div className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant/70 dark:border-dark-outline-variant text-[11px] sm:text-label-sm font-label">
-              <span className="material-symbols-outlined text-[15px] text-success dark:text-dark-secondary" aria-hidden="true">
+              {selectedZone.slot}
+            </span>
+            <span className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant/60 text-[10px] font-label">
+              <span className="material-symbols-outlined text-[13px] text-success" aria-hidden="true">
                 verified
               </span>
-              <span>{selectedZone.hub}</span>
-            </div>
-            <div className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant/70 dark:border-dark-outline-variant text-[11px] sm:text-label-sm font-label">
-              <span className="material-symbols-outlined text-[15px] text-light-primary dark:text-dark-primary" aria-hidden="true">
+              {selectedZone.hub}
+            </span>
+            <span className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant/60 text-[10px] font-label">
+              <span className="material-symbols-outlined text-[13px] text-light-primary" aria-hidden="true">
                 receipt_long
               </span>
-              <span>GST Invoice</span>
-            </div>
+              GST Invoice
+            </span>
           </div>
         </div>
       </div>
