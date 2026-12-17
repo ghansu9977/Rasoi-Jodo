@@ -23,15 +23,15 @@ function ProductCard({ product, cart, onUpdateQty, onSelectProduct }) {
   const canAddCustom = !isCustomMode || (Number.isFinite(parsedCustom) && parsedCustom > 0);
 
   return (
-    <article className="flex flex-col justify-between rounded-xl sm:rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/80 dark:border-dark-outline-variant p-2.5 sm:p-gutter-md hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change shadow-xs sm:shadow-sm">
+    <article className="flex flex-col justify-between rounded-2xl sm:rounded-md bg-white dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant p-2 sm:p-gutter-md hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change shadow-[0_1px_4px_rgba(0,0,0,0.04)] sm:shadow-sm">
       <div>
         {/* Image Box + Title (Blinkit-style on mobile, horizontal on desktop) */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-start gap-2 sm:gap-3 mb-2 sm:mb-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-start gap-2 sm:gap-3 mb-1.5 sm:mb-3">
           <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => onSelectProduct(product)}
-              className="w-full block text-left group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-lg"
+              className="w-full block text-left group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-xl"
             >
               {!imgFailed && product.image ? (
                 <img
@@ -40,11 +40,11 @@ function ProductCard({ product, cart, onUpdateQty, onSelectProduct }) {
                   loading="lazy"
                   referrerPolicy="no-referrer"
                   onError={() => setImgFailed(true)}
-                  className="w-full aspect-square sm:w-20 sm:h-20 rounded-lg sm:rounded-md object-contain bg-[#F7F8F7] dark:bg-white/95 p-2.5 sm:p-1 border border-light-outline-variant/40 dark:border-dark-outline-variant/60 group-hover:scale-[1.03] transition-transform"
+                  className="w-full aspect-square sm:w-20 sm:h-20 rounded-xl sm:rounded-md object-contain bg-[#F4F6F4] dark:bg-white/95 p-3 sm:p-1 group-hover:scale-[1.03] transition-transform"
                 />
               ) : (
                 <div
-                  className="w-full aspect-square sm:w-14 sm:h-14 rounded-lg sm:rounded-md flex items-center justify-center text-white shadow-xs"
+                  className="w-full aspect-square sm:w-14 sm:h-14 rounded-xl sm:rounded-md flex items-center justify-center text-white shadow-xs"
                   style={{ backgroundColor: meta.accent }}
                 >
                   <span className="material-symbols-outlined text-[30px] sm:text-[24px]" aria-hidden="true">
@@ -61,12 +61,12 @@ function ProductCard({ product, cart, onUpdateQty, onSelectProduct }) {
                   type="button"
                   disabled={!canAddCustom}
                   onClick={() => onUpdateQty(cartKey, 1)}
-                  className="px-3.5 py-1 rounded-md bg-white dark:bg-dark-surface-container text-light-primary dark:text-dark-primary border border-light-primary dark:border-dark-primary font-label text-[12px] font-bold tracking-wide shadow-md active:scale-95 transition-transform disabled:opacity-50"
+                  className="px-3.5 py-1 rounded-lg bg-white dark:bg-dark-surface-container text-light-primary dark:text-dark-primary border-[1.5px] border-light-primary dark:border-dark-primary font-label text-[12px] font-bold tracking-wide shadow-sm active:scale-95 transition-transform disabled:opacity-50"
                 >
                   ADD
                 </button>
               ) : (
-                <div className="inline-flex items-center rounded-md bg-light-primary dark:bg-dark-primary text-white shadow-md overflow-hidden">
+                <div className="inline-flex items-center rounded-lg bg-light-primary dark:bg-dark-primary text-white shadow-sm overflow-hidden">
                   <button
                     type="button"
                     aria-label={`Decrease quantity for ${product.name}`}
@@ -94,14 +94,14 @@ function ProductCard({ product, cart, onUpdateQty, onSelectProduct }) {
           <button
             type="button"
             onClick={() => onSelectProduct(product)}
-            className="min-w-0 flex-1 text-left group cursor-pointer focus:outline-none"
+            className="min-w-0 flex-1 text-left group cursor-pointer focus:outline-none px-0.5 sm:px-0"
           >
-            <div className="flex items-center gap-1.5 mb-0.5 sm:mb-1">
-              <span className="inline-block px-1.5 py-0.5 rounded-sm font-label text-[9px] sm:text-label-sm bg-light-surface-container-high dark:bg-dark-surface-container-highest text-light-on-surface-variant dark:text-dark-on-surface-variant capitalize truncate">
+            <div className="hidden sm:flex items-center gap-1.5 mb-1">
+              <span className="inline-block px-2 py-0.5 rounded-sm font-label text-label-sm bg-light-surface-container-high dark:bg-dark-surface-container-highest text-light-on-surface-variant dark:text-dark-on-surface-variant capitalize truncate">
                 {product.category.replace(/-/g, ' ')}
               </span>
             </div>
-            <h3 className="font-title text-[13px] sm:text-title-md font-semibold text-light-on-surface dark:text-dark-on-surface leading-snug line-clamp-2 group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors">
+            <h3 className="font-title text-[13px] sm:text-title-md font-semibold text-light-on-surface dark:text-dark-on-surface leading-tight line-clamp-2 sm:min-h-0 min-h-[32px] group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors">
               {product.name}
             </h3>
             <p className="text-[11px] sm:text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5 truncate">
@@ -113,12 +113,12 @@ function ProductCard({ product, cart, onUpdateQty, onSelectProduct }) {
           </button>
         </div>
 
-        {/* Pack Size + Custom Weight Selector */}
-        <div className="mt-1.5 sm:mt-2">
+        {/* Pack Size + Custom Weight Selector (Single clean row on mobile) */}
+        <div className="mt-1 sm:mt-2 px-0.5 sm:px-0">
           <span className="hidden sm:block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1.5">
             Weight / Pack (Min {formatPackSize(product.minimumOrderQty, product.unit)}):
           </span>
-          <div className="flex flex-wrap gap-1 sm:gap-1.5">
+          <div className="flex flex-nowrap sm:flex-wrap items-center gap-1 sm:gap-1.5 overflow-x-auto pb-1 sm:pb-0">
             {(product.packSizes || []).map((size) => {
               const isActive = !isCustomMode && selectedPack === size;
               return (
@@ -129,10 +129,10 @@ function ProductCard({ product, cart, onUpdateQty, onSelectProduct }) {
                     setIsCustomMode(false);
                     setSelectedPack(size);
                   }}
-                  className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-sm font-label text-[11px] sm:text-label-sm border transition-colors ${
+                  className={`shrink-0 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-sm font-label text-[11px] sm:text-label-sm border transition-colors ${
                     isActive
                       ? 'bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary border-light-primary dark:border-dark-primary font-semibold'
-                      : 'bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-high'
+                      : 'bg-[#F7F8F7] dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border-light-outline-variant/70 dark:border-dark-outline-variant hover:bg-light-surface-container-high'
                   }`}
                 >
                   {formatPackSize(size, product.unit)}
@@ -142,10 +142,10 @@ function ProductCard({ product, cart, onUpdateQty, onSelectProduct }) {
             <button
               type="button"
               onClick={() => setIsCustomMode(true)}
-              className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-sm font-label text-[11px] sm:text-label-sm border transition-colors ${
+              className={`shrink-0 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-sm font-label text-[11px] sm:text-label-sm border transition-colors ${
                 isCustomMode
                   ? 'bg-sunrise-orange/15 text-sunrise-orange border-sunrise-orange font-semibold'
-                  : 'bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant border-dashed border-light-outline-variant dark:border-dark-outline-variant hover:border-sunrise-orange'
+                  : 'bg-[#F7F8F7] dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant border-dashed border-light-outline-variant dark:border-dark-outline-variant hover:border-sunrise-orange'
               }`}
             >
               Custom
@@ -173,8 +173,8 @@ function ProductCard({ product, cart, onUpdateQty, onSelectProduct }) {
       </div>
 
       {/* Pricing & Desktop Add Controls */}
-      <div className="mt-2 sm:mt-4 pt-2 sm:pt-3 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/60 flex items-center justify-between gap-2">
-        <div className="min-w-0">
+      <div className="mt-2 sm:mt-4 pt-1.5 sm:pt-3 px-0.5 sm:px-0 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/60 flex items-center justify-between gap-2">
+        <div className="min-w-0 w-full sm:w-auto">
           {hasPrice ? (
             <>
               <span className="font-display text-[14px] sm:text-title-lg font-bold text-light-primary dark:text-dark-primary tabular-nums">
@@ -192,7 +192,7 @@ function ProductCard({ product, cart, onUpdateQty, onSelectProduct }) {
                 </span>
                 <span>Mandi Live Rate</span>
               </span>
-              <span className="sm:hidden font-mono text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span className="sm:hidden font-mono text-[11px] font-semibold text-light-primary dark:text-dark-primary">
                 {formatPackSize(activePack, product.unit)}
               </span>
             </div>
