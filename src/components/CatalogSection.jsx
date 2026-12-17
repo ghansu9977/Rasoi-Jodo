@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CATEGORIES, CATEGORY_META, formatPackSize } from '../data/catalog';
 
 function ProductCard({ product, cart, onUpdateQty, onSelectProduct }) {
@@ -7,7 +7,24 @@ function ProductCard({ product, cart, onUpdateQty, onSelectProduct }) {
   );
   const [isCustomMode, setIsCustomMode] = useState(false);
   const [customWeight, setCustomWeight] = useState('');
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    const handleOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+    };
+  }, [dropdownOpen]);
 
   const parsedCustom = parseFloat(customWeight);
   const activePack =
@@ -113,31 +130,92 @@ function ProductCard({ product, cart, onUpdateQty, onSelectProduct }) {
           </button>
         </div>
 
-        {/* Pack Size + Custom Weight Dropdown */}
-        <div className="mt-1.5 sm:mt-2 px-0.5 sm:px-0">
-          <label className="hidden sm:block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1">
+        {/* Pack Size + Custom Weight Dropdown (Card-width custom menu) */}
+        <div ref={dropdownRef} className="relative mt-1.5 sm:mt-2 px-0.5 sm:px-0">
+          <span className="hidden sm:block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1">
             Weight / Pack (Min {formatPackSize(product.minimumOrderQty, product.unit)}):
-          </label>
-          <select
+          </span>
+          <button
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={dropdownOpen}
             aria-label={`Select weight for ${product.name}`}
-            value={isCustomMode ? '__custom__' : String(selectedPack)}
-            onChange={(e) => {
-              if (e.target.value === '__custom__') {
-                setIsCustomMode(true);
-              } else {
-                setIsCustomMode(false);
-                setSelectedPack(Number(e.target.value));
-              }
-            }}
-            className="w-full px-2.5 py-1.5 rounded-lg sm:rounded border border-light-outline-variant/80 dark:border-dark-outline-variant bg-[#F7F8F7] dark:bg-dark-surface-container-high font-label text-[12px] sm:text-label-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-1 focus:ring-light-primary cursor-pointer"
+            onClick={() => setDropdownOpen((o) => !o)}
+            className="w-full flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg sm:rounded border border-light-outline-variant/80 dark:border-dark-outline-variant bg-[#F7F8F7] dark:bg-dark-surface-container-high font-label text-[12px] sm:text-label-md text-light-on-surface dark:text-dark-on-surface hover:border-light-primary transition-colors"
           >
-            {(product.packSizes || []).map((size) => (
-              <option key={size} value={String(size)}>
-                {formatPackSize(size, product.unit)}
-              </option>
-            ))}
-            <option value="__custom__">Custom Weight ({product.unit})...</option>
-          </select>
+            <span className="truncate font-semibold">
+              {isCustomMode
+                ? parsedCustom > 0
+                  ? `${activePack} ${product.unit} (Custom)`
+                  : `Custom (${product.unit})`
+                : formatPackSize(selectedPack, product.unit)}
+            </span>
+            <span
+              className={`material-symbols-outlined text-[16px] text-light-on-surface-variant transition-transform ${
+                dropdownOpen ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            >
+              expand_more
+            </span>
+          </button>
+
+          {dropdownOpen && (
+            <div
+              role="listbox"
+              className="absolute left-0 right-0 top-full mt-1 z-30 rounded-lg bg-white dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-lg py-1 overflow-hidden"
+            >
+              {(product.packSizes || []).map((size) => {
+                const isSelected = !isCustomMode && selectedPack === size;
+                return (
+                  <button
+                    key={size}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => {
+                      setIsCustomMode(false);
+                      setSelectedPack(size);
+                      setDropdownOpen(false);
+                    }}
+                    className={`w-full px-2.5 py-1.5 text-left flex items-center justify-between text-[12px] sm:text-label-md font-label transition-colors ${
+                      isSelected
+                        ? 'bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary font-semibold'
+                        : 'text-light-on-surface dark:text-dark-on-surface hover:bg-[#F7F8F7] dark:hover:bg-dark-surface-container-high'
+                    }`}
+                  >
+                    <span>{formatPackSize(size, product.unit)}</span>
+                    {isSelected && (
+                      <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                        check
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                role="option"
+                aria-selected={isCustomMode}
+                onClick={() => {
+                  setIsCustomMode(true);
+                  setDropdownOpen(false);
+                }}
+                className={`w-full px-2.5 py-1.5 text-left flex items-center justify-between text-[12px] sm:text-label-md font-label border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 transition-colors ${
+                  isCustomMode
+                    ? 'bg-sunrise-orange/15 text-sunrise-orange font-semibold'
+                    : 'text-sunrise-orange hover:bg-sunrise-orange/10'
+                }`}
+              >
+                <span>Custom ({product.unit})</span>
+                {isCustomMode && (
+                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                    check
+                  </span>
+                )}
+              </button>
+            </div>
+          )}
 
           {isCustomMode && (
             <div className="mt-1.5 flex items-center gap-1.5">
