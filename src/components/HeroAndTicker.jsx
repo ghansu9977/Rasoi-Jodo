@@ -51,33 +51,33 @@ export default function HeroAndTicker({ selectedZone }) {
 
       {/* Compact Storefront Hero */}
       <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant">
-        <div className="max-w-[1280px] mx-auto px-gutter-md lg:px-page-margin py-6 sm:py-gutter-lg flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-md">
-          <div className="space-y-2 max-w-2xl">
-            <h1 className="font-display text-headline-lg-mobile sm:text-headline-lg text-light-primary dark:text-dark-primary">
+        <div className="max-w-[1280px] mx-auto px-3 sm:px-gutter-md lg:px-page-margin py-3.5 sm:py-gutter-lg flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-gutter-md">
+          <div className="space-y-1 sm:space-y-2 max-w-2xl">
+            <h1 className="font-display text-[22px] leading-tight sm:text-headline-lg text-light-primary dark:text-dark-primary">
               Mandi Se Seedha{' '}
               <span className="text-sunrise-orange">Aapki Rasoi Tak.</span>
             </h1>
-            <p className="text-body-md sm:text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Fresh graded vegetables, grains, dairy &amp; kitchen essentials at wholesale mandi
-              rates — delivered by <strong>5:30 AM</strong> to your kitchen.
+            <p className="text-[12px] sm:text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Fresh graded vegetables &amp; kitchen essentials at wholesale mandi
+              rates — delivered by <strong>5:30 AM</strong>.
             </p>
           </div>
 
           {/* Key Guarantees */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">
-            <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-label-md font-label">
-              <span className="material-symbols-outlined text-[18px] text-sunrise-orange" aria-hidden="true">
+          <div className="flex flex-nowrap sm:flex-wrap items-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar shrink-0 -mx-3 px-3 sm:mx-0 sm:px-0">
+            <div className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-[11px] sm:text-label-md font-label">
+              <span className="material-symbols-outlined text-[16px] sm:text-[18px] text-sunrise-orange" aria-hidden="true">
                 local_shipping
               </span>
               <span>{selectedZone.slot}</span>
             </div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-label-md font-label">
-              <span className="material-symbols-outlined text-[18px] text-success dark:text-dark-secondary" aria-hidden="true">
+            <div className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-[11px] sm:text-label-md font-label">
+              <span className="material-symbols-outlined text-[16px] sm:text-[18px] text-success dark:text-dark-secondary" aria-hidden="true">
                 verified
               </span>
               <span>{selectedZone.hub}</span>
             </div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-label-md font-label">
+            <div className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-[11px] sm:text-label-md font-label">
               <span className="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary" aria-hidden="true">
                 receipt_long
               </span>

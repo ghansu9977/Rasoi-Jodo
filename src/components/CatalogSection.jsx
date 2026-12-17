@@ -317,19 +317,19 @@ export default function CatalogSection({
   return (
     <section
       id="catalog"
-      className="max-w-[1280px] mx-auto px-gutter-md lg:px-page-margin py-gutter-lg sm:py-gutter-xl"
+      className="max-w-[1280px] mx-auto px-3 sm:px-gutter-md lg:px-page-margin py-4 sm:py-gutter-xl"
     >
-      <div className="flex flex-wrap items-center justify-between gap-gutter-sm mb-gutter-md">
-        <h2 className="font-headline text-title-lg sm:text-headline-md text-light-on-surface dark:text-dark-on-surface">
-          Fresh Vegetables &amp; Kitchen Catalog
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-gutter-md">
+        <h2 className="font-headline text-title-md sm:text-headline-md text-light-on-surface dark:text-dark-on-surface">
+          Fresh Vegetables &amp; Catalog
         </h2>
-        <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span className="font-label text-label-sm sm:text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
           {products.length} {products.length === 1 ? 'item' : 'items'}
         </span>
       </div>
 
       {/* Category Filter Pills */}
-      <div className="flex items-center gap-gutter-sm overflow-x-auto pb-3 mb-gutter-md -mx-gutter-md px-gutter-md sm:mx-0 sm:px-0">
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-3 sm:mb-gutter-md -mx-3 px-3 sm:mx-0 sm:px-0">
         {CATEGORIES.map((cat) => {
           const active = selectedCategory === cat.id;
           return (

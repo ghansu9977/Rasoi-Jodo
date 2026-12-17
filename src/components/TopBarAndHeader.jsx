@@ -96,7 +96,7 @@ export default function TopBarAndHeader({
 
       {/* Primary Sticky Header */}
       <header className="sticky top-0 z-30 bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border-b border-light-outline-variant dark:border-dark-outline-variant">
-        <div className="max-w-[1280px] mx-auto px-gutter-md lg:px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+        <div className="max-w-[1280px] mx-auto px-3 sm:px-gutter-md lg:px-page-margin py-2.5 sm:py-gutter-md flex flex-wrap items-center justify-between gap-2.5 sm:gap-gutter-md">
           {/* Brand Mark */}
           <a
             href="#"
@@ -170,7 +170,7 @@ export default function TopBarAndHeader({
             <button
               type="button"
               onClick={onOpenCart}
-              className="flex items-center gap-1.5 sm:gap-gutter-sm px-3 sm:px-gutter-md py-2 rounded bg-sunrise-orange text-white font-label text-label-md sm:text-label-lg hover:brightness-95 active:scale-[0.99] transition-all duration-state-change shadow-sm whitespace-nowrap"
+              className="hidden sm:flex items-center gap-gutter-sm px-gutter-md py-2 rounded bg-sunrise-orange text-white font-label text-label-lg hover:brightness-95 active:scale-[0.99] transition-all duration-state-change shadow-sm whitespace-nowrap"
             >
               <span className="material-symbols-outlined text-[18px] sm:text-[20px]" aria-hidden="true">
                 shopping_basket
