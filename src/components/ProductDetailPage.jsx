@@ -13,6 +13,8 @@ export default function ProductDetailPage({
   const [selectedPack, setSelectedPack] = useState(
     product.packSizes?.[0] ?? product.minimumOrderQty ?? 1
   );
+  const [isCustomMode, setIsCustomMode] = useState(false);
+  const [customWeight, setCustomWeight] = useState('');
   const [imgFailed, setImgFailed] = useState(false);
 
   // Flipkart-style hover zoom state
@@ -23,14 +25,22 @@ export default function ProductDetailPage({
 
   useEffect(() => {
     setSelectedPack(product.packSizes?.[0] ?? product.minimumOrderQty ?? 1);
+    setIsCustomMode(false);
+    setCustomWeight('');
     setImgFailed(false);
     setIsHovering(false);
     setMobileZoomed(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [product]);
 
+  const parsedCustom = parseFloat(customWeight);
+  const activePack =
+    isCustomMode && Number.isFinite(parsedCustom) && parsedCustom > 0
+      ? Number(parsedCustom.toFixed(2))
+      : selectedPack;
+
   const meta = CATEGORY_META[product.category] || { icon: 'eco', accent: '#176D14' };
-  const cartKey = `${product.id}__${selectedPack}`;
+  const cartKey = `${product.id}__${activePack}`;
   const qty = cart[cartKey] || 0;
   const hasPrice = typeof product.sellingPrice === 'number' && product.sellingPrice > 0;
   const packPrice = hasPrice ? Math.round(product.sellingPrice * selectedPack) : null;
@@ -247,33 +257,63 @@ export default function ProductDetailPage({
               </p>
             </div>
 
-            {/* Pack Size Selector */}
-            {product.packSizes && product.packSizes.length > 0 && (
-              <div>
-                <span className="block font-label text-label-lg text-light-on-surface dark:text-dark-on-surface mb-2">
-                  Choose Pack Size
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {product.packSizes.map((size) => {
-                    const isActive = selectedPack === size;
-                    return (
-                      <button
-                        key={size}
-                        type="button"
-                        onClick={() => setSelectedPack(size)}
-                        className={`px-4 py-2 rounded font-label text-label-md border transition-colors ${
-                          isActive
-                            ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary shadow-xs'
-                            : 'bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-high'
-                        }`}
-                      >
-                        {formatPackSize(size, product.unit)}
-                      </button>
-                    );
-                  })}
-                </div>
+            {/* Pack Size + Custom Weight Selector */}
+            <div>
+              <span className="block font-label text-label-lg text-light-on-surface dark:text-dark-on-surface mb-2">
+                Choose Weight / Pack Size
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {(product.packSizes || []).map((size) => {
+                  const isActive = !isCustomMode && selectedPack === size;
+                  return (
+                    <button
+                      key={size}
+                      type="button"
+                      onClick={() => {
+                        setIsCustomMode(false);
+                        setSelectedPack(size);
+                      }}
+                      className={`px-4 py-2 rounded font-label text-label-md border transition-colors ${
+                        isActive
+                          ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary shadow-xs'
+                          : 'bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-high'
+                      }`}
+                    >
+                      {formatPackSize(size, product.unit)}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setIsCustomMode(true)}
+                  className={`px-4 py-2 rounded font-label text-label-md border transition-colors ${
+                    isCustomMode
+                      ? 'bg-sunrise-orange/15 text-sunrise-orange border-sunrise-orange font-semibold'
+                      : 'bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant border-dashed border-light-outline-variant dark:border-dark-outline-variant hover:border-sunrise-orange'
+                  }`}
+                >
+                  Custom Weight
+                </button>
               </div>
-            )}
+
+              {isCustomMode && (
+                <div className="mt-3 flex items-center gap-2">
+                  <input
+                    type="number"
+                    min="0.25"
+                    step="0.25"
+                    value={customWeight}
+                    onChange={(e) => setCustomWeight(e.target.value)}
+                    placeholder="Enter weight (e.g. 22)"
+                    aria-label={`Custom weight in ${product.unit}`}
+                    className="w-44 px-3 py-2 rounded border border-sunrise-orange/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-high font-mono text-mono-sm focus:outline-none focus:ring-2 focus:ring-sunrise-orange"
+                  />
+                  <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {product.unit}
+                  </span>
+                </div>
+              )}
+            </div>
 
             {/* Delivery & Quality Highlights */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">

@@ -5,146 +5,237 @@ function ProductCard({ product, cart, onUpdateQty, onSelectProduct }) {
   const [selectedPack, setSelectedPack] = useState(
     product.packSizes?.[0] ?? product.minimumOrderQty ?? 1
   );
+  const [isCustomMode, setIsCustomMode] = useState(false);
+  const [customWeight, setCustomWeight] = useState('');
   const [imgFailed, setImgFailed] = useState(false);
 
-  const cartKey = `${product.id}__${selectedPack}`;
+  const parsedCustom = parseFloat(customWeight);
+  const activePack =
+    isCustomMode && Number.isFinite(parsedCustom) && parsedCustom > 0
+      ? Number(parsedCustom.toFixed(2))
+      : selectedPack;
+
+  const cartKey = `${product.id}__${activePack}`;
   const qty = cart[cartKey] || 0;
   const meta = CATEGORY_META[product.category] || { icon: 'eco', accent: '#176D14' };
   const hasPrice = typeof product.sellingPrice === 'number' && product.sellingPrice > 0;
-  const packPrice = hasPrice ? Math.round(product.sellingPrice * selectedPack) : null;
+  const packPrice = hasPrice ? Math.round(product.sellingPrice * activePack) : null;
+  const canAddCustom = !isCustomMode || (Number.isFinite(parsedCustom) && parsedCustom > 0);
 
   return (
-    <article className="flex flex-col justify-between rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-2.5 sm:p-gutter-md hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change shadow-sm">
+    <article className="flex flex-col justify-between rounded-xl sm:rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/80 dark:border-dark-outline-variant p-2.5 sm:p-gutter-md hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change shadow-xs sm:shadow-sm">
       <div>
-        {/* Image / Fallback + Category (Click to view details) */}
-        <button
-          type="button"
-          onClick={() => onSelectProduct(product)}
-          className="w-full text-left flex flex-col sm:flex-row items-stretch sm:items-start gap-2 sm:gap-3 mb-2 sm:mb-3 group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded"
-        >
-          {!imgFailed && product.image ? (
-            <img
-              src={product.image}
-              alt={product.imageAlt || product.name}
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              onError={() => setImgFailed(true)}
-              className="w-full aspect-square sm:w-20 sm:h-20 rounded-md object-contain bg-white p-2 sm:p-1 border border-light-outline-variant/60 dark:border-dark-outline-variant/60 shrink-0 group-hover:scale-[1.03] transition-transform"
-            />
-          ) : (
-            <div
-              className="w-full aspect-square sm:w-14 sm:h-14 rounded-md flex items-center justify-center text-white shrink-0 shadow-xs"
-              style={{ backgroundColor: meta.accent }}
+        {/* Image Box + Title (Blinkit-style on mobile, horizontal on desktop) */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-start gap-2 sm:gap-3 mb-2 sm:mb-3">
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => onSelectProduct(product)}
+              className="w-full block text-left group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-lg"
             >
-              <span className="material-symbols-outlined text-[28px] sm:text-[24px]" aria-hidden="true">
-                {meta.icon}
+              {!imgFailed && product.image ? (
+                <img
+                  src={product.image}
+                  alt={product.imageAlt || product.name}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  onError={() => setImgFailed(true)}
+                  className="w-full aspect-square sm:w-20 sm:h-20 rounded-lg sm:rounded-md object-contain bg-[#F7F8F7] dark:bg-white/95 p-2.5 sm:p-1 border border-light-outline-variant/40 dark:border-dark-outline-variant/60 group-hover:scale-[1.03] transition-transform"
+                />
+              ) : (
+                <div
+                  className="w-full aspect-square sm:w-14 sm:h-14 rounded-lg sm:rounded-md flex items-center justify-center text-white shadow-xs"
+                  style={{ backgroundColor: meta.accent }}
+                >
+                  <span className="material-symbols-outlined text-[30px] sm:text-[24px]" aria-hidden="true">
+                    {meta.icon}
+                  </span>
+                </div>
+              )}
+            </button>
+
+            {/* Mobile Blinkit-style Floating ADD / Stepper on Image Corner */}
+            <div className="sm:hidden absolute bottom-1.5 right-1.5 z-10">
+              {qty === 0 ? (
+                <button
+                  type="button"
+                  disabled={!canAddCustom}
+                  onClick={() => onUpdateQty(cartKey, 1)}
+                  className="px-3.5 py-1 rounded-md bg-white dark:bg-dark-surface-container text-light-primary dark:text-dark-primary border border-light-primary dark:border-dark-primary font-label text-[12px] font-bold tracking-wide shadow-md active:scale-95 transition-transform disabled:opacity-50"
+                >
+                  ADD
+                </button>
+              ) : (
+                <div className="inline-flex items-center rounded-md bg-light-primary dark:bg-dark-primary text-white shadow-md overflow-hidden">
+                  <button
+                    type="button"
+                    aria-label={`Decrease quantity for ${product.name}`}
+                    onClick={() => onUpdateQty(cartKey, qty - 1)}
+                    className="px-2 py-1 font-bold text-[13px] active:bg-black/15"
+                  >
+                    −
+                  </button>
+                  <span className="px-1.5 py-1 font-mono text-[12px] font-bold tabular-nums">
+                    {qty}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`Increase quantity for ${product.name}`}
+                    onClick={() => onUpdateQty(cartKey, qty + 1)}
+                    className="px-2 py-1 font-bold text-[13px] active:bg-black/15"
+                  >
+                    +
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onSelectProduct(product)}
+            className="min-w-0 flex-1 text-left group cursor-pointer focus:outline-none"
+          >
+            <div className="flex items-center gap-1.5 mb-0.5 sm:mb-1">
+              <span className="inline-block px-1.5 py-0.5 rounded-sm font-label text-[9px] sm:text-label-sm bg-light-surface-container-high dark:bg-dark-surface-container-highest text-light-on-surface-variant dark:text-dark-on-surface-variant capitalize truncate">
+                {product.category.replace(/-/g, ' ')}
+              </span>
+            </div>
+            <h3 className="font-title text-[13px] sm:text-title-md font-semibold text-light-on-surface dark:text-dark-on-surface leading-snug line-clamp-2 group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors">
+              {product.name}
+            </h3>
+            <p className="text-[11px] sm:text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5 truncate">
+              {product.nameHi}
+            </p>
+            <span className="hidden sm:inline-block mt-1 text-label-sm font-label text-sunrise-orange opacity-0 group-hover:opacity-100 transition-opacity">
+              View details →
+            </span>
+          </button>
+        </div>
+
+        {/* Pack Size + Custom Weight Selector */}
+        <div className="mt-1.5 sm:mt-2">
+          <span className="hidden sm:block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1.5">
+            Weight / Pack (Min {formatPackSize(product.minimumOrderQty, product.unit)}):
+          </span>
+          <div className="flex flex-wrap gap-1 sm:gap-1.5">
+            {(product.packSizes || []).map((size) => {
+              const isActive = !isCustomMode && selectedPack === size;
+              return (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => {
+                    setIsCustomMode(false);
+                    setSelectedPack(size);
+                  }}
+                  className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-sm font-label text-[11px] sm:text-label-sm border transition-colors ${
+                    isActive
+                      ? 'bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary border-light-primary dark:border-dark-primary font-semibold'
+                      : 'bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-high'
+                  }`}
+                >
+                  {formatPackSize(size, product.unit)}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setIsCustomMode(true)}
+              className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-sm font-label text-[11px] sm:text-label-sm border transition-colors ${
+                isCustomMode
+                  ? 'bg-sunrise-orange/15 text-sunrise-orange border-sunrise-orange font-semibold'
+                  : 'bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant border-dashed border-light-outline-variant dark:border-dark-outline-variant hover:border-sunrise-orange'
+              }`}
+            >
+              Custom
+            </button>
+          </div>
+
+          {isCustomMode && (
+            <div className="mt-1.5 flex items-center gap-1.5">
+              <input
+                type="number"
+                min="0.25"
+                step="0.25"
+                value={customWeight}
+                onChange={(e) => setCustomWeight(e.target.value)}
+                placeholder="e.g. 22"
+                aria-label={`Custom weight in ${product.unit} for ${product.name}`}
+                className="w-20 sm:w-24 px-2 py-1 rounded border border-sunrise-orange/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-high font-mono text-[12px] sm:text-mono-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-1 focus:ring-sunrise-orange"
+              />
+              <span className="font-label text-[11px] sm:text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {product.unit}
               </span>
             </div>
           )}
-
-          <div className="min-w-0 flex-1">
-            <h3 className="font-title text-[14px] sm:text-title-md text-light-on-surface dark:text-dark-on-surface leading-snug line-clamp-2 group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors">
-              {product.name}
-            </h3>
-            <p className="text-[12px] sm:text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5 truncate">
-              {product.nameHi}
-            </p>
-            <div className="mt-1 flex items-center gap-2">
-              <span className="inline-block px-1.5 sm:px-2 py-0.5 rounded-sm font-label text-[10px] sm:text-label-sm bg-light-surface-container-high dark:bg-dark-surface-container-highest text-light-on-surface-variant dark:text-dark-on-surface-variant capitalize truncate">
-                {product.category.replace(/-/g, ' ')}
-              </span>
-              <span className="hidden sm:inline text-label-sm font-label text-sunrise-orange opacity-0 group-hover:opacity-100 transition-opacity">
-                View details →
-              </span>
-            </div>
-          </div>
-        </button>
-
-        {/* Pack Size Selector */}
-        {product.packSizes && product.packSizes.length > 0 && (
-          <div className="mt-1.5 sm:mt-2">
-            <span className="hidden sm:block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1.5">
-              Pack Size (Min {formatPackSize(product.minimumOrderQty, product.unit)}):
-            </span>
-            <div className="flex flex-wrap gap-1 sm:gap-1.5">
-              {product.packSizes.map((size) => {
-                const isActive = selectedPack === size;
-                return (
-                  <button
-                    key={size}
-                    type="button"
-                    onClick={() => setSelectedPack(size)}
-                    className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-sm font-label text-[11px] sm:text-label-sm border transition-colors ${
-                      isActive
-                        ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary'
-                        : 'bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-high'
-                    }`}
-                  >
-                    {formatPackSize(size, product.unit)}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        </div>
       </div>
 
-      {/* Pricing & Add Controls */}
-      <div className="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+      {/* Pricing & Desktop Add Controls */}
+      <div className="mt-2 sm:mt-4 pt-2 sm:pt-3 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/60 flex items-center justify-between gap-2">
         <div className="min-w-0">
           {hasPrice ? (
             <>
-              <span className="font-display text-title-md sm:text-title-lg text-light-primary dark:text-dark-primary tabular-nums">
+              <span className="font-display text-[14px] sm:text-title-lg font-bold text-light-primary dark:text-dark-primary tabular-nums">
                 ₹{packPrice.toLocaleString('en-IN')}
               </span>
               <span className="text-[11px] sm:text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant ml-1">
-                / {formatPackSize(selectedPack, product.unit)}
+                / {formatPackSize(activePack, product.unit)}
               </span>
             </>
           ) : (
-            <span className="inline-flex items-center gap-1 font-label text-[11px] sm:text-label-md text-light-secondary dark:text-dark-secondary">
-              <span className="material-symbols-outlined text-[14px] sm:text-[15px]" aria-hidden="true">
-                trending_up
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="inline-flex items-center gap-1 font-label text-[11px] sm:text-label-md text-light-secondary dark:text-dark-secondary">
+                <span className="material-symbols-outlined text-[13px] sm:text-[15px]" aria-hidden="true">
+                  trending_up
+                </span>
+                <span>Mandi Live Rate</span>
               </span>
-              Mandi Live Rate
-            </span>
+              <span className="sm:hidden font-mono text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {formatPackSize(activePack, product.unit)}
+              </span>
+            </div>
           )}
         </div>
 
-        {qty === 0 ? (
-          <button
-            type="button"
-            onClick={() => onUpdateQty(cartKey, 1)}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-1 px-3 sm:px-4 py-1.5 sm:py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity shrink-0"
-          >
-            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-              add
-            </span>
-            <span>Add</span>
-          </button>
-        ) : (
-          <div className="w-full sm:w-auto inline-flex items-center justify-between sm:justify-start rounded border border-light-primary dark:border-dark-primary overflow-hidden shrink-0">
+        <div className="hidden sm:block shrink-0">
+          {qty === 0 ? (
             <button
               type="button"
-              aria-label={`Decrease quantity for ${product.name}`}
-              onClick={() => onUpdateQty(cartKey, qty - 1)}
-              className="flex-1 sm:flex-initial px-3 py-1.5 bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary hover:bg-light-surface-container-high font-bold"
+              disabled={!canAddCustom}
+              onClick={() => onUpdateQty(cartKey, 1)}
+              className="inline-flex items-center gap-1 px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity disabled:opacity-50"
             >
-              −
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                add
+              </span>
+              <span>Add</span>
             </button>
-            <span className="px-3 py-1.5 font-mono text-mono-sm tabular-nums bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface">
-              {qty}
-            </span>
-            <button
-              type="button"
-              aria-label={`Increase quantity for ${product.name}`}
-              onClick={() => onUpdateQty(cartKey, qty + 1)}
-              className="flex-1 sm:flex-initial px-3 py-1.5 bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 font-bold"
-            >
-              +
-            </button>
-          </div>
-        )}
+          ) : (
+            <div className="inline-flex items-center rounded border border-light-primary dark:border-dark-primary overflow-hidden">
+              <button
+                type="button"
+                aria-label={`Decrease quantity for ${product.name}`}
+                onClick={() => onUpdateQty(cartKey, qty - 1)}
+                className="px-3 py-1.5 bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary hover:bg-light-surface-container-high font-bold"
+              >
+                −
+              </button>
+              <span className="px-3 py-1.5 font-mono text-mono-sm tabular-nums bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface">
+                {qty}
+              </span>
+              <button
+                type="button"
+                aria-label={`Increase quantity for ${product.name}`}
+                onClick={() => onUpdateQty(cartKey, qty + 1)}
+                className="px-3 py-1.5 bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 font-bold"
+              >
+                +
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </article>
   );
