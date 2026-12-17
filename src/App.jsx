@@ -6,6 +6,7 @@ import ProductDetailPage from './components/ProductDetailPage';
 import AdminPanel from './components/AdminPanel';
 import AdminLogin from './components/AdminLogin';
 import CartDrawer from './components/CartDrawer';
+import MobileBottomBar from './components/MobileBottomBar';
 import { DELIVERY_ZONES, PRODUCTS, matchesProductSearch } from './data/catalog';
 
 const ORDERS_STORAGE_KEY = 'rasoi_jodo_orders_v1';
@@ -303,7 +304,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col overflow-x-hidden bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface pb-20 sm:pb-0">
+    <div className="min-h-screen flex flex-col overflow-x-hidden bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface pb-24 sm:pb-0">
       <TopBarAndHeader
         selectedZone={selectedZone}
         customLocation={customLocation}
@@ -403,31 +404,27 @@ export default function App() {
         grandTotal={cartSummary.grandTotal}
       />
 
-      {/* Mobile Sticky Bottom Cart Bar */}
-      {cartSummary.count > 0 && (
-        <div className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-light-primary dark:bg-dark-primary-container text-light-on-primary px-4 py-3 border-t border-light-on-primary/15 shadow-lg flex items-center justify-between gap-3">
-          <div>
-            <div className="font-label text-label-sm opacity-85">
-              {cartSummary.count} {cartSummary.count === 1 ? 'pack' : 'packs'} in cart
-            </div>
-            <div className="font-display text-title-md tabular-nums">
-              {cartSummary.grandTotal > 0
-                ? `₹${cartSummary.grandTotal.toLocaleString('en-IN')}`
-                : 'Mandi Live Rate'}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setIsCartOpen(true)}
-            className="px-4 py-2 rounded bg-sunrise-orange text-white font-label text-label-md flex items-center gap-1.5 shadow-sm shrink-0"
-          >
-            <span>View Cart</span>
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              arrow_forward
-            </span>
-          </button>
-        </div>
-      )}
+      {/* Mobile Bottom Navigation Bar */}
+      <MobileBottomBar
+        isAdminRoute={isAdminRoute}
+        cartCount={cartSummary.count}
+        pendingOrdersCount={orders.filter((o) => o.status === 'Pending').length}
+        onGoHome={navigateToStore}
+        onFocusSearch={() => {
+          if (isAdminRoute || selectedProduct) {
+            navigateToStore();
+          }
+          setTimeout(() => {
+            const input = document.getElementById('header-search-input');
+            if (input) {
+              input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              input.focus();
+            }
+          }, 50);
+        }}
+        onOpenAdmin={navigateToAdmin}
+        onOpenCart={() => setIsCartOpen(true)}
+      />
     </div>
   );
 }

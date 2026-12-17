@@ -130,6 +130,7 @@ export default function TopBarAndHeader({
               search
             </span>
             <input
+              id="header-search-input"
               type="search"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
@@ -145,12 +146,12 @@ export default function TopBarAndHeader({
                 type="button"
                 onClick={onOpenAdmin}
                 title="Vendor Orders, Packing & Invoice"
-                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-primary dark:text-dark-primary font-label text-label-md hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors duration-state-change whitespace-nowrap"
+                className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-primary dark:text-dark-primary font-label text-label-md hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors duration-state-change whitespace-nowrap"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   receipt_long
                 </span>
-                <span className="hidden md:inline">Vendor Orders</span>
+                <span>Vendor Orders</span>
               </button>
             )}
 
