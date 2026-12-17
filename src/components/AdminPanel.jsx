@@ -19,6 +19,9 @@ const STATUS_BADGE = {
 
 export default function AdminPanel({
   orders,
+  productRates = {},
+  onUpdateProductRate,
+  onApplyMasterRatesToOrder,
   onUpdateStatus,
   onUpdateOrder,
   onCreateOrder,
@@ -27,9 +30,10 @@ export default function AdminPanel({
   onBackToStore,
   onLogout,
 }) {
-  const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'mandi'
+  const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'mandi' | 'rates'
   const [statusFilter, setStatusFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [rateSearch, setRateSearch] = useState('');
   const [copied, setCopied] = useState(false);
   const [invoiceOrderId, setInvoiceOrderId] = useState(null);
   const [showNewOrderModal, setShowNewOrderModal] = useState(false);
@@ -129,6 +133,17 @@ export default function AdminPanel({
     return Array.from(map.values()).sort((a, b) => b.totalWeightKg - a.totalWeightKg);
   }, [orders]);
 
+  const filteredRateProducts = useMemo(() => {
+    const q = rateSearch.trim();
+    if (!q) return PRODUCTS;
+    return PRODUCTS.filter((p) => matchesProductSearch(p, q));
+  }, [rateSearch]);
+
+  const configuredRatesCount = useMemo(
+    () => PRODUCTS.filter((p) => Number(productRates[p.id]) > 0).length,
+    [productRates]
+  );
+
   const handleCopyMandiList = async () => {
     if (mandiSheet.length === 0) return;
     const lines = [
@@ -150,16 +165,24 @@ export default function AdminPanel({
   };
 
   return (
-    <div className="max-w-[1280px] mx-auto px-gutter-md lg:px-page-margin py-gutter-lg space-y-gutter-lg">
-      {/* Admin Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-light-outline-variant dark:border-dark-outline-variant">
-        <div>
-          <span className="font-label text-label-md uppercase tracking-wider text-sunrise-orange">
-            Admin &amp; Mandi Dispatch Panel
-          </span>
-          <h1 className="font-display text-headline-lg-mobile sm:text-headline-md text-light-primary dark:text-dark-primary mt-0.5">
-            Kitchen Orders &amp; Procurement
-          </h1>
+    <div className="max-w-[1280px] mx-auto px-3 sm:px-gutter-md lg:px-page-margin py-4 sm:py-gutter-lg space-y-5">
+      {/* Executive Admin Command Header */}
+      <div className="rounded-2xl bg-gradient-to-br from-[#0B361E] via-[#0E3F24] to-[#155732] text-white p-4 sm:p-6 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <img
+            src="/rasoi-jodo-logo.jpg"
+            alt="Rasoi Jodo"
+            className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-contain bg-white p-0.5 shrink-0 shadow-sm"
+          />
+          <div>
+            <div className="inline-flex items-center gap-1.5 font-label text-[10px] sm:text-label-sm uppercase tracking-wider text-[#F6C15A]">
+              <span className="w-2 h-2 rounded-full bg-[#FBB040] animate-pulse" />
+              <span>Admin &amp; Mandi Dispatch Console</span>
+            </div>
+            <h1 className="font-display text-title-lg sm:text-headline-md text-white mt-0.5">
+              Rasoi Jodo Command Center
+            </h1>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -168,7 +191,7 @@ export default function AdminPanel({
               type="button"
               onClick={onRefreshOrders}
               title="Refresh orders from server"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container font-label text-label-md hover:bg-light-surface-container-high"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white font-label text-label-md transition-colors"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 refresh
@@ -180,7 +203,7 @@ export default function AdminPanel({
             <button
               type="button"
               onClick={() => setShowNewOrderModal(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-sunrise-orange text-white font-label text-label-md hover:brightness-95 shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#FBB040] hover:bg-[#f5a623] text-[#1F1B11] font-label text-label-md font-bold shadow-sm transition-colors"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 add_shopping_cart
@@ -191,17 +214,17 @@ export default function AdminPanel({
           <button
             type="button"
             onClick={onBackToStore}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white font-label text-label-md transition-colors"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               storefront
             </span>
-            <span>Back to Storefront</span>
+            <span>Storefront</span>
           </button>
           <button
             type="button"
             onClick={onLogout}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container font-label text-label-md text-light-error dark:text-dark-error hover:bg-light-error-container/40"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 border border-red-300/30 text-red-100 font-label text-label-md transition-colors"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               logout
@@ -212,50 +235,70 @@ export default function AdminPanel({
       </div>
 
       {/* KPI Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-gutter-md">
-        <div className="p-4 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
-          <div className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Total Vendor Orders
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="p-4 rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/80 dark:border-dark-outline-variant shadow-xs flex items-start justify-between gap-2">
+          <div>
+            <div className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Total Vendor Orders
+            </div>
+            <div className="font-display text-headline-md text-light-primary dark:text-dark-primary tabular-nums mt-1">
+              {stats.totalOrders}
+            </div>
           </div>
-          <div className="font-display text-headline-md text-light-primary dark:text-dark-primary tabular-nums mt-1">
-            {stats.totalOrders}
-          </div>
+          <span className="w-9 h-9 rounded-lg bg-light-primary/10 text-light-primary flex items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-[20px]">receipt_long</span>
+          </span>
         </div>
-        <div className="p-4 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
-          <div className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Pending Orders
+        <div className="p-4 rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/80 dark:border-dark-outline-variant shadow-xs flex items-start justify-between gap-2">
+          <div>
+            <div className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Pending Orders
+            </div>
+            <div className="font-display text-headline-md text-sunrise-orange tabular-nums mt-1">
+              {stats.pendingCount}
+            </div>
           </div>
-          <div className="font-display text-headline-md text-sunrise-orange tabular-nums mt-1">
-            {stats.pendingCount}
-          </div>
+          <span className="w-9 h-9 rounded-lg bg-sunrise-orange/15 text-sunrise-orange flex items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-[20px]">pending_actions</span>
+          </span>
         </div>
-        <div className="p-4 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
-          <div className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Total Weight Ordered
+        <div className="p-4 rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/80 dark:border-dark-outline-variant shadow-xs flex items-start justify-between gap-2">
+          <div>
+            <div className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Total Weight Ordered
+            </div>
+            <div className="font-display text-headline-md text-success dark:text-dark-secondary tabular-nums mt-1">
+              {stats.totalWeight} kg
+            </div>
           </div>
-          <div className="font-display text-headline-md text-success dark:text-dark-secondary tabular-nums mt-1">
-            {stats.totalWeight} kg
-          </div>
+          <span className="w-9 h-9 rounded-lg bg-emerald-500/15 text-success flex items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-[20px]">scale</span>
+          </span>
         </div>
-        <div className="p-4 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
-          <div className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Items to Buy (Mandi)
+        <div className="p-4 rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/80 dark:border-dark-outline-variant shadow-xs flex items-start justify-between gap-2">
+          <div>
+            <div className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Master Rates Set
+            </div>
+            <div className="font-display text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums mt-1">
+              {configuredRatesCount}/{PRODUCTS.length}
+            </div>
           </div>
-          <div className="font-display text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums mt-1">
-            {stats.activeProducts}
-          </div>
+          <span className="w-9 h-9 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-[20px]">currency_rupee</span>
+          </span>
         </div>
       </div>
 
       {/* Mode Switch Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-md p-1 bg-light-surface-container-high dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+        <div className="flex flex-wrap rounded-xl p-1 bg-light-surface-container-high dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant gap-1">
           <button
             type="button"
             onClick={() => setActiveTab('orders')}
-            className={`px-4 py-2 rounded font-label text-label-md transition-colors flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 rounded-lg font-label text-label-md transition-colors flex items-center gap-1.5 ${
               activeTab === 'orders'
-                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs'
+                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs font-semibold'
                 : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
             }`}
           >
@@ -267,16 +310,30 @@ export default function AdminPanel({
           <button
             type="button"
             onClick={() => setActiveTab('mandi')}
-            className={`px-4 py-2 rounded font-label text-label-md transition-colors flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 rounded-lg font-label text-label-md transition-colors flex items-center gap-1.5 ${
               activeTab === 'mandi'
-                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs'
+                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs font-semibold'
                 : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
             }`}
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               scale
             </span>
-            <span>Mandi Buying Sheet ({mandiSheet.length})</span>
+            <span>Mandi Sheet ({mandiSheet.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('rates')}
+            className={`px-3.5 py-2 rounded-lg font-label text-label-md transition-colors flex items-center gap-1.5 ${
+              activeTab === 'rates'
+                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs font-semibold'
+                : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              currency_rupee
+            </span>
+            <span>Mandi Rates ({PRODUCTS.length})</span>
           </button>
         </div>
 
@@ -390,8 +447,8 @@ export default function AdminPanel({
                   {/* Requested Items List (Checkable + Live Rate & Amount) */}
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-label-sm font-label text-light-on-surface-variant dark:text-dark-on-surface-variant px-1">
-                      <div className="flex items-center gap-2">
-                        <span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-semibold">
                           Items ({order.items.filter((it) => it.packed).length}/{order.items.length} done)
                         </span>
                         {order.items.length > 0 && (
@@ -403,9 +460,22 @@ export default function AdminPanel({
                                 !order.items.every((it) => it.packed)
                               )
                             }
-                            className="px-2 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container-highest text-light-primary dark:text-dark-primary hover:opacity-85 transition-opacity"
+                            className={`px-2.5 py-0.5 rounded-full font-semibold transition-colors ${
+                              order.items.every((it) => it.packed)
+                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200'
+                                : 'bg-light-primary text-white hover:opacity-90'
+                            }`}
                           >
-                            {order.items.every((it) => it.packed) ? 'Reset' : 'Mark All Done'}
+                            {order.items.every((it) => it.packed) ? '✓ All Done (Reset)' : 'Mark All Done'}
+                          </button>
+                        )}
+                        {onApplyMasterRatesToOrder && (
+                          <button
+                            type="button"
+                            onClick={() => onApplyMasterRatesToOrder(order.id)}
+                            className="px-2.5 py-0.5 rounded-full bg-sunrise-orange/15 text-sunrise-orange hover:bg-sunrise-orange/25 font-semibold transition-colors"
+                          >
+                            Apply Mandi Rates
                           </button>
                         )}
                       </div>
@@ -583,10 +653,79 @@ export default function AdminPanel({
         </div>
       )}
 
+      {/* TAB 3: LIVE MANDI RATES (MASTER PRODUCT RATES) */}
+      {activeTab === 'rates' && (
+        <div className="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden shadow-sm">
+          <div className="p-4 border-b border-light-outline-variant dark:border-dark-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-light-surface-container-low dark:bg-dark-surface-container-high">
+            <div>
+              <h2 className="font-title text-title-md text-light-primary dark:text-dark-primary">
+                Master Product Rates (₹/kg)
+              </h2>
+              <p className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Yahan set kiya gaya rate storefront, naye orders, aur pending orders mein automatically apply hoga.
+              </p>
+            </div>
+            <input
+              type="search"
+              value={rateSearch}
+              onChange={(e) => setRateSearch(e.target.value)}
+              placeholder="Search aloo, pyaz, hari mirchi..."
+              className="w-full sm:w-64 px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-white dark:bg-dark-surface-container text-body-md focus:outline-none focus:ring-2 focus:ring-light-primary"
+            />
+          </div>
+
+          <div className="divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50 max-h-[65vh] overflow-y-auto">
+            {filteredRateProducts.map((product) => {
+              const currentRate = productRates[product.id] ?? '';
+              return (
+                <div
+                  key={product.id}
+                  className="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-light-surface-container-low/60 dark:hover:bg-dark-surface-container-high/40"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    {product.image && (
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        className="w-10 h-10 rounded-lg object-contain bg-white p-1 border border-light-outline-variant/50 shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <div className="font-medium text-body-md truncate">{product.name}</div>
+                      <div className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                        {product.nameHi} · {product.category.replace(/-/g, ' ')}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="font-label text-label-md text-light-on-surface-variant">₹</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      placeholder="Set rate"
+                      aria-label={`Master rate per ${product.unit} for ${product.name}`}
+                      value={currentRate || ''}
+                      onChange={(e) => onUpdateProductRate?.(product.id, e.target.value)}
+                      className="w-24 px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-white dark:bg-dark-surface-container font-mono text-mono-sm text-right focus:outline-none focus:ring-2 focus:ring-light-primary"
+                    />
+                    <span className="font-label text-label-sm text-light-on-surface-variant">
+                      /{product.unit}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <InvoiceModal order={invoiceOrder} onClose={() => setInvoiceOrderId(null)} />
 
       {showNewOrderModal && (
         <NewVendorOrderModal
+          productRates={productRates}
           onClose={() => setShowNewOrderModal(false)}
           onCreate={(created) => {
             onCreateOrder?.(created);
@@ -598,7 +737,7 @@ export default function AdminPanel({
   );
 }
 
-function NewVendorOrderModal({ onClose, onCreate }) {
+function NewVendorOrderModal({ productRates = {}, onClose, onCreate }) {
   const [kitchenName, setKitchenName] = useState('');
   const [phone, setPhone] = useState('');
   const [location, setLocation] = useState('Choithram Mandi / Local');
@@ -636,7 +775,9 @@ function NewVendorOrderModal({ onClose, onCreate }) {
           qty: 1,
           packed: false,
           ratePerKg:
-            typeof product.sellingPrice === 'number' && product.sellingPrice > 0
+            Number(productRates[product.id]) > 0
+              ? Number(productRates[product.id])
+              : typeof product.sellingPrice === 'number' && product.sellingPrice > 0
               ? product.sellingPrice
               : 0,
         },

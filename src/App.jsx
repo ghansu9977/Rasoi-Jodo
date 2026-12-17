@@ -16,6 +16,7 @@ const ADMIN_SESSION_KEY = 'rasoi_jodo_admin_session';
 const USER_SESSION_KEY = 'rasoi_jodo_user_v1';
 const LOCAL_USERS_KEY = 'rasoi_jodo_local_users_v1';
 const CART_STORAGE_KEY = 'rasoi_jodo_cart_v1';
+const RATES_STORAGE_KEY = 'rasoi_jodo_rates_v1';
 
 function checkIsAdminUrl() {
   const path = window.location.pathname.replace(/\/+$/, '');
@@ -174,7 +175,7 @@ export default function App() {
     } catch {
       // Ignore storage errors
     }
-  }, [cart]);
+  }, [cart, effectiveProducts]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -231,12 +232,49 @@ export default function App() {
     detectCurrentLocation();
   }, []);
 
+  const [productRates, setProductRates] = useState(() => {
+    try {
+      const saved = localStorage.getItem(RATES_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(RATES_STORAGE_KEY, JSON.stringify(productRates));
+    } catch {
+      // ignore
+    }
+  }, [productRates]);
+
+  useEffect(() => {
+    fetch('/api/rates')
+      .then((res) =>
+        res.ok && res.headers.get('content-type')?.includes('application/json') ? res.json() : null
+      )
+      .then((data) => {
+        if (data?.rates && typeof data.rates === 'object' && Object.keys(data.rates).length > 0) {
+          setProductRates((prev) => ({ ...prev, ...data.rates }));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const effectiveProducts = useMemo(() => {
+    return PRODUCTS.map((p) => {
+      const rate = Number(productRates[p.id]);
+      return rate > 0 ? { ...p, sellingPrice: rate } : p;
+    });
+  }, [productRates]);
+
   const filteredProducts = useMemo(() => {
-    return PRODUCTS.filter((product) => {
+    return effectiveProducts.filter((product) => {
       if (selectedCategory !== 'all' && product.category !== selectedCategory) return false;
       return matchesProductSearch(product, searchQuery);
     });
-  }, [searchQuery, selectedCategory]);
+  }, [effectiveProducts, searchQuery, selectedCategory]);
 
   const applyCartQty = (cartKey, nextQty) => {
     setCart((prev) => {
@@ -379,7 +417,7 @@ export default function App() {
       const [idStr, packStr] = cartKey.split('__');
       const productId = Number(idStr);
       const packSize = Number(packStr);
-      const product = PRODUCTS.find((p) => p.id === productId);
+      const product = effectiveProducts.find((p) => p.id === productId);
       if (!product || qty <= 0) continue;
 
       const hasPrice = typeof product.sellingPrice === 'number' && product.sellingPrice > 0;
@@ -404,7 +442,7 @@ export default function App() {
       count,
       grandTotal,
     };
-  }, [cart]);
+  }, [cart, effectiveProducts]);
 
   const handlePlaceOrder = ({ kitchenName, phone, notes, gstin: orderGstin }) => {
     const totalWeightKg = Number(
@@ -502,6 +540,60 @@ export default function App() {
     }).catch(() => {});
   };
 
+  const handleUpdateProductRate = (productId, rawRate) => {
+    const numericRate = rawRate === '' ? 0 : Math.max(0, Number(rawRate) || 0);
+    setProductRates((prev) => {
+      const next = { ...prev, [productId]: numericRate };
+      fetch('/api/rates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rates: next }),
+      }).catch(() => {});
+      return next;
+    });
+
+    if (numericRate > 0) {
+      setOrders((prev) =>
+        prev.map((order) => {
+          if (order.status === 'Delivered' || order.status === 'Dispatched') return order;
+          let changed = false;
+          const nextItems = order.items.map((it) => {
+            if (it.productId === productId && (!it.ratePerKg || Number(it.ratePerKg) === 0)) {
+              changed = true;
+              return { ...it, ratePerKg: numericRate };
+            }
+            return it;
+          });
+          if (!changed) return order;
+          fetch('/api/orders', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: order.id, updates: { items: nextItems } }),
+          }).catch(() => {});
+          return { ...order, items: nextItems };
+        })
+      );
+    }
+  };
+
+  const handleApplyMasterRatesToOrder = (orderId) => {
+    setOrders((prev) =>
+      prev.map((order) => {
+        if (order.id !== orderId) return order;
+        const nextItems = order.items.map((it) => {
+          const masterRate = Number(productRates[it.productId]) || 0;
+          return masterRate > 0 ? { ...it, ratePerKg: masterRate } : it;
+        });
+        fetch('/api/orders', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: order.id, updates: { items: nextItems } }),
+        }).catch(() => {});
+        return { ...order, items: nextItems };
+      })
+    );
+  };
+
   return (
     <div
       className={`min-h-screen flex flex-col overflow-x-clip bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface ${
@@ -544,6 +636,9 @@ export default function App() {
           isAdminAuth ? (
             <AdminPanel
               orders={orders}
+              productRates={productRates}
+              onUpdateProductRate={handleUpdateProductRate}
+              onApplyMasterRatesToOrder={handleApplyMasterRatesToOrder}
               onUpdateStatus={handleUpdateOrderStatus}
               onUpdateOrder={handleUpdateOrder}
               onCreateOrder={handleCreateOrder}
@@ -569,7 +664,9 @@ export default function App() {
           />
         ) : selectedProduct ? (
           <ProductDetailPage
-            product={selectedProduct}
+            product={
+              effectiveProducts.find((p) => p.id === selectedProduct.id) || selectedProduct
+            }
             onBack={() => setSelectedProduct(null)}
             onSelectProduct={setSelectedProduct}
             cart={cart}
