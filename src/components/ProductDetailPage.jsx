@@ -30,7 +30,11 @@ export default function ProductDetailPage({
     setImgFailed(false);
     setIsHovering(false);
     setMobileZoomed(false);
+    document.title = `${product.name} (${product.nameHi}) — Wholesale Rate | Rasoi Jodo Indore`;
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    return () => {
+      document.title = 'Rasoi Jodo (Rasoijodo) — Wholesale Sabzi Mandi Indore | B2B Fresh Vegetables';
+    };
   }, [product]);
 
   const parsedCustom = parseFloat(customWeight);
