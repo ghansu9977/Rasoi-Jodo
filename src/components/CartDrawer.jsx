@@ -97,9 +97,12 @@ export default function CartDrawer({
               onClose();
             }}
             aria-label="Close cart drawer"
-            className="p-1.5 rounded hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high"
+            className="p-1.5 rounded-lg hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high"
           >
-            <span className="material-symbols-outlined text-[22px]">close</span>
+            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
           </button>
         </div>
 
@@ -312,11 +315,15 @@ export default function CartDrawer({
             <button
               type="submit"
               form="checkout-form"
-              className="w-full mt-2 py-3 rounded bg-sunrise-orange text-white font-label text-label-lg hover:brightness-95 transition-all flex items-center justify-center gap-2 shadow-sm"
+              className="w-full mt-2 py-3 rounded-lg bg-sunrise-orange text-white font-label text-label-lg hover:brightness-95 transition-all flex items-center justify-center gap-2 shadow-sm"
             >
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                local_shipping
-              </span>
+              <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+                <path d="M15 18H9" />
+                <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
+                <circle cx="17" cy="18" r="2" />
+                <circle cx="7" cy="18" r="2" />
+              </svg>
               <span>Place Morning Order</span>
             </button>
           </div>

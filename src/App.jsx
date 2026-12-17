@@ -348,7 +348,7 @@ export default function App() {
           : '';
         if (!query) return;
         const res = await fetch(`/api/orders?${query}`);
-        if (!res.ok) return;
+        if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) return;
         const data = await res.json();
         if (active && Array.isArray(data.orders) && data.orders.length > 0) {
           setOrders((prev) => {
