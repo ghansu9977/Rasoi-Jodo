@@ -20,16 +20,8 @@ export default function TopBarAndHeader({
   darkMode,
   onToggleDarkMode,
 }) {
-  const [secondsLeft, setSecondsLeft] = useState(4 * 3600 + 18 * 60);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef(null);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 4 * 3600 + 18 * 60));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     if (!profileOpen) return;
@@ -45,10 +37,6 @@ export default function TopBarAndHeader({
       document.removeEventListener('touchstart', handleOutside);
     };
   }, [profileOpen]);
-
-  const hours = String(Math.floor(secondsLeft / 3600)).padStart(2, '0');
-  const mins = String(Math.floor((secondsLeft % 3600) / 60)).padStart(2, '0');
-  const secs = String(secondsLeft % 60).padStart(2, '0');
 
   const locationSelector = (
     <div className="flex items-center gap-1 min-w-0">
@@ -164,26 +152,6 @@ export default function TopBarAndHeader({
 
   return (
     <>
-      {/* Slim Top Operational Strip */}
-      <div className="bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-surface">
-        <div className="max-w-[1280px] mx-auto px-3 sm:px-gutter-md lg:px-page-margin py-1 flex items-center justify-between gap-2 text-[11px] sm:text-label-sm">
-          <div className="flex items-center gap-1.5 truncate">
-            <span className="material-symbols-outlined text-[14px] text-sunrise-orange shrink-0" aria-hidden="true">
-              local_shipping
-            </span>
-            <span className="truncate font-label">
-              {selectedZone.hub} · {selectedZone.slot}
-            </span>
-          </div>
-          <div className="flex items-center shrink-0">
-            <span className="font-label tabular-nums flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-sunrise-orange animate-pulse shrink-0" />
-              <span>Cut-off: {hours}:{mins}:{secs}</span>
-            </span>
-          </div>
-        </div>
-      </div>
-
       {/* Primary Sticky Header (Compact 2-row on mobile, 1-row on desktop) */}
       <header className="sticky top-0 z-30 bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border-b border-light-outline-variant dark:border-dark-outline-variant">
         <div className="max-w-[1280px] mx-auto px-3 sm:px-gutter-md lg:px-page-margin py-2 md:py-3 space-y-2 md:space-y-0 md:flex md:items-center md:justify-between md:gap-3 lg:gap-4">
