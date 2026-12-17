@@ -617,14 +617,6 @@ export default function App() {
             <span>Mandi Direct Rates</span>
             <span>·</span>
             <span>GST Billing</span>
-            <span>·</span>
-            <button
-              type="button"
-              onClick={navigateToAdmin}
-              className="text-light-primary dark:text-dark-primary underline hover:opacity-80"
-            >
-              Admin Panel
-            </button>
           </div>
         </div>
       </footer>
