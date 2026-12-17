@@ -175,7 +175,7 @@ export default function App() {
     } catch {
       // Ignore storage errors
     }
-  }, [cart, effectiveProducts]);
+  }, [cart]);
 
   useEffect(() => {
     const root = document.documentElement;
