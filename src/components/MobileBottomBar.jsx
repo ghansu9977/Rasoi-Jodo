@@ -2,6 +2,7 @@ import React from 'react';
 
 export default function MobileBottomBar({
   activeView = 'home', // 'home' | 'orders' | 'admin'
+  isCartOpen = false,
   cartCount,
   myOrdersCount = 0,
   onGoHome,
@@ -9,13 +10,13 @@ export default function MobileBottomBar({
   onOpenMyOrders,
   onOpenCart,
 }) {
-  const isHomeActive = activeView === 'home';
-  const isOrdersActive = activeView === 'orders';
+  const isHomeActive = !isCartOpen && activeView === 'home';
+  const isOrdersActive = !isCartOpen && activeView === 'orders';
 
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border-t border-light-outline-variant dark:border-dark-outline-variant shadow-[0_-4px_16px_rgba(0,0,0,0.08)] pb-[env(safe-area-inset-bottom)]"
+      className="sm:hidden fixed bottom-0 inset-x-0 z-50 bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border-t border-light-outline-variant dark:border-dark-outline-variant shadow-[0_-4px_16px_rgba(0,0,0,0.08)] pb-[env(safe-area-inset-bottom)]"
     >
       <div className="grid grid-cols-4 h-16">
         {/* Home */}
@@ -92,12 +93,19 @@ export default function MobileBottomBar({
         <button
           type="button"
           onClick={onOpenCart}
-          className="relative flex flex-col items-center justify-center gap-0.5 text-label-sm font-label text-light-on-surface-variant dark:text-dark-on-surface-variant active:text-light-primary dark:active:text-dark-primary transition-colors"
+          className={`relative flex flex-col items-center justify-center gap-0.5 text-label-sm font-label transition-colors ${
+            isCartOpen
+              ? 'text-light-primary dark:text-dark-primary font-bold'
+              : 'text-light-on-surface-variant dark:text-dark-on-surface-variant active:text-light-primary dark:active:text-dark-primary'
+          }`}
         >
+          {isCartOpen && (
+            <span className="absolute top-0 w-8 h-0.5 rounded-full bg-sunrise-orange" />
+          )}
           <span className="relative inline-flex">
             <span
               className={`material-symbols-outlined text-[22px] ${
-                cartCount > 0 ? 'text-sunrise-orange' : ''
+                isCartOpen || cartCount > 0 ? 'text-sunrise-orange' : ''
               }`}
               aria-hidden="true"
             >

@@ -637,10 +637,15 @@ export default function App() {
       {/* Mobile Bottom Navigation Bar */}
       <MobileBottomBar
         activeView={isAdminRoute ? 'admin' : isMyOrdersView ? 'orders' : 'home'}
+        isCartOpen={isCartOpen}
         cartCount={cartSummary.count}
         myOrdersCount={myOrders.length}
-        onGoHome={navigateToStore}
+        onGoHome={() => {
+          setIsCartOpen(false);
+          navigateToStore();
+        }}
         onFocusSearch={() => {
+          setIsCartOpen(false);
           if (isAdminRoute || isMyOrdersView || selectedProduct) {
             navigateToStore();
           }
@@ -652,8 +657,11 @@ export default function App() {
             }
           }, 50);
         }}
-        onOpenMyOrders={navigateToMyOrders}
-        onOpenCart={() => setIsCartOpen(true)}
+        onOpenMyOrders={() => {
+          setIsCartOpen(false);
+          navigateToMyOrders();
+        }}
+        onOpenCart={() => setIsCartOpen((open) => !open)}
       />
     </div>
   );

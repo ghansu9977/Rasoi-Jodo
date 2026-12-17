@@ -64,7 +64,7 @@ export default function CartDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div className="fixed top-0 left-0 right-0 bottom-16 sm:bottom-0 z-40 sm:z-50 flex justify-end">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/50 backdrop-blur-xs"
@@ -78,7 +78,7 @@ export default function CartDrawer({
       {/* Drawer Panel */}
       <aside
         aria-label="Morning Order Cart"
-        className="relative z-10 w-full sm:max-w-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface h-[100dvh] max-h-[100dvh] flex flex-col shadow-2xl border-l border-light-outline-variant dark:border-dark-outline-variant"
+        className="relative z-10 w-full sm:max-w-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface h-full max-h-full sm:h-[100dvh] sm:max-h-[100dvh] flex flex-col shadow-2xl border-l border-light-outline-variant dark:border-dark-outline-variant"
       >
         {/* Header */}
         <div className="px-gutter-md py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
