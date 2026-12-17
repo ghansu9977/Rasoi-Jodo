@@ -9,15 +9,23 @@ export default function CartDrawer({
   onPlaceOrder,
   selectedZone,
   customLocation,
+  currentUser,
   gstin,
   onGstinChange,
   grandTotal,
 }) {
-  const [kitchenName, setKitchenName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [kitchenName, setKitchenName] = useState(currentUser?.name || '');
+  const [phone, setPhone] = useState(currentUser?.phone || '');
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState('');
   const [orderPlaced, setOrderPlaced] = useState(null);
+
+  React.useEffect(() => {
+    if (currentUser) {
+      if (!kitchenName) setKitchenName(currentUser.name || '');
+      if (!phone) setPhone(currentUser.phone || '');
+    }
+  }, [currentUser]);
 
   if (!isOpen) return null;
 

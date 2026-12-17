@@ -1,15 +1,16 @@
 import React from 'react';
 
 export default function MobileBottomBar({
-  isAdminRoute,
+  activeView = 'home', // 'home' | 'orders' | 'admin'
   cartCount,
-  pendingOrdersCount = 0,
+  myOrdersCount = 0,
   onGoHome,
   onFocusSearch,
-  onOpenAdmin,
+  onOpenMyOrders,
   onOpenCart,
 }) {
-  const isHomeActive = !isAdminRoute;
+  const isHomeActive = activeView === 'home';
+  const isOrdersActive = activeView === 'orders';
 
   return (
     <nav
@@ -56,32 +57,35 @@ export default function MobileBottomBar({
           <span>Search</span>
         </button>
 
-        {/* Vendor Orders & Billing */}
+        {/* My Orders */}
         <button
           type="button"
-          onClick={onOpenAdmin}
+          onClick={onOpenMyOrders}
           className={`relative flex flex-col items-center justify-center gap-0.5 text-label-sm font-label transition-colors ${
-            isAdminRoute
+            isOrdersActive
               ? 'text-light-primary dark:text-dark-primary font-bold'
               : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
           }`}
         >
+          {isOrdersActive && (
+            <span className="absolute top-0 w-8 h-0.5 rounded-full bg-sunrise-orange" />
+          )}
           <span className="relative inline-flex">
             <span
               className={`material-symbols-outlined text-[22px] ${
-                isAdminRoute ? 'text-sunrise-orange' : ''
+                isOrdersActive ? 'text-sunrise-orange' : ''
               }`}
               aria-hidden="true"
             >
               receipt_long
             </span>
-            {pendingOrdersCount > 0 && (
+            {myOrdersCount > 0 && (
               <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-light-primary dark:bg-dark-primary text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
-                {pendingOrdersCount}
+                {myOrdersCount}
               </span>
             )}
           </span>
-          <span>Orders</span>
+          <span>My Orders</span>
         </button>
 
         {/* Cart / Indent */}

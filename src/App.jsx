@@ -7,10 +7,14 @@ import AdminPanel from './components/AdminPanel';
 import AdminLogin from './components/AdminLogin';
 import CartDrawer from './components/CartDrawer';
 import MobileBottomBar from './components/MobileBottomBar';
+import UserAuthModal from './components/UserAuthModal';
+import MyOrdersPage from './components/MyOrdersPage';
 import { DELIVERY_ZONES, PRODUCTS, matchesProductSearch } from './data/catalog';
 
 const ORDERS_STORAGE_KEY = 'rasoi_jodo_orders_v1';
 const ADMIN_SESSION_KEY = 'rasoi_jodo_admin_session';
+const USER_SESSION_KEY = 'rasoi_jodo_user_v1';
+const LOCAL_USERS_KEY = 'rasoi_jodo_local_users_v1';
 
 function checkIsAdminUrl() {
   const path = window.location.pathname.replace(/\/+$/, '');
@@ -62,7 +66,18 @@ export default function App() {
   const [darkMode, setDarkMode] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [isMyOrdersView, setIsMyOrdersView] = useState(false);
   const [isAdminRoute, setIsAdminRoute] = useState(checkIsAdminUrl);
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem(USER_SESSION_KEY);
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [pendingCartAction, setPendingCartAction] = useState(null);
   const [isAdminAuth, setIsAdminAuth] = useState(() => {
     try {
       return sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true';
@@ -85,12 +100,22 @@ export default function App() {
   const navigateToStore = () => {
     window.history.pushState({}, '', '/');
     setIsAdminRoute(false);
+    setIsMyOrdersView(false);
     setSelectedProduct(null);
+  };
+
+  const navigateToMyOrders = () => {
+    window.history.pushState({}, '', '/');
+    setIsAdminRoute(false);
+    setSelectedProduct(null);
+    setIsMyOrdersView(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const navigateToAdmin = () => {
     window.history.pushState({}, '', '#/admin');
     setIsAdminRoute(true);
+    setIsMyOrdersView(false);
     setSelectedProduct(null);
   };
 
@@ -197,7 +222,7 @@ export default function App() {
     });
   }, [searchQuery, selectedCategory]);
 
-  const updateQty = (cartKey, nextQty) => {
+  const applyCartQty = (cartKey, nextQty) => {
     setCart((prev) => {
       const updated = { ...prev };
       if (nextQty <= 0) {
@@ -208,6 +233,123 @@ export default function App() {
       return updated;
     });
   };
+
+  const updateQty = (cartKey, nextQty) => {
+    if (nextQty > 0 && !currentUser) {
+      setPendingCartAction({ cartKey, nextQty });
+      setShowAuthModal(true);
+      return;
+    }
+    applyCartQty(cartKey, nextQty);
+  };
+
+  const handleUserAuth = async ({ mode, name, phone, password, location }) => {
+    let authedUser = null;
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode, name, phone, password, location }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        authedUser = data.user;
+      } else if (res.status !== 503 && res.status !== 404) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Authentication failed');
+      }
+    } catch (err) {
+      if (err?.message && err.message !== 'Failed to fetch' && !err.message.includes('Unexpected')) {
+        throw err;
+      }
+    }
+
+    // Local fallback when MONGODB_URI is not configured or running Vite dev server without API
+    if (!authedUser) {
+      let localUsers = [];
+      try {
+        localUsers = JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || '[]');
+      } catch {
+        localUsers = [];
+      }
+      if (mode === 'signup') {
+        const exists = localUsers.find((u) => u.phone === phone);
+        if (exists) {
+          throw new Error('This mobile number is already registered. Please login.');
+        }
+        authedUser = {
+          id: `USR-${Date.now()}`,
+          name,
+          phone,
+          location,
+          password,
+          role: 'customer',
+        };
+        localUsers.push(authedUser);
+        localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(localUsers));
+      } else {
+        const found = localUsers.find((u) => u.phone === phone && u.password === password);
+        if (!found) {
+          throw new Error('Invalid mobile number or PIN/password.');
+        }
+        authedUser = found;
+      }
+    }
+
+    const { password: _pw, ...safeUser } = authedUser;
+    setCurrentUser(safeUser);
+    try {
+      localStorage.setItem(USER_SESSION_KEY, JSON.stringify(safeUser));
+    } catch {
+      // ignore storage errors
+    }
+    setShowAuthModal(false);
+
+    if (pendingCartAction) {
+      applyCartQty(pendingCartAction.cartKey, pendingCartAction.nextQty);
+      setPendingCartAction(null);
+    }
+  };
+
+  const handleLogoutUser = () => {
+    setCurrentUser(null);
+    try {
+      localStorage.removeItem(USER_SESSION_KEY);
+    } catch {
+      // ignore
+    }
+  };
+
+  // Sync orders from MongoDB API when available
+  useEffect(() => {
+    let active = true;
+    const loadRemoteOrders = async () => {
+      try {
+        const query = isAdminRoute && isAdminAuth
+          ? 'scope=admin'
+          : currentUser
+          ? `userId=${encodeURIComponent(currentUser.id)}&phone=${encodeURIComponent(currentUser.phone)}`
+          : '';
+        if (!query) return;
+        const res = await fetch(`/api/orders?${query}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (active && Array.isArray(data.orders) && data.orders.length > 0) {
+          setOrders((prev) => {
+            const byId = new Map(prev.map((o) => [o.id, o]));
+            data.orders.forEach((o) => byId.set(o.id, o));
+            return Array.from(byId.values()).sort((a, b) => (b.createdAtTs || 0) - (a.createdAtTs || 0));
+          });
+        }
+      } catch {
+        // graceful fallback to localStorage
+      }
+    };
+    loadRemoteOrders();
+    return () => {
+      active = false;
+    };
+  }, [currentUser, isAdminRoute, isAdminAuth]);
 
   const cartSummary = useMemo(() => {
     const items = [];
@@ -257,6 +399,7 @@ export default function App() {
 
     const newOrder = {
       id: `RJ-${Math.floor(100000 + Math.random() * 900000)}`,
+      userId: currentUser?.id || null,
       kitchenName,
       phone,
       location: customLocation ? customLocation.label : selectedZone.label,
@@ -265,6 +408,7 @@ export default function App() {
       notes,
       gstin: orderGstin,
       createdAtLabel: `Today, ${timeLabel}`,
+      createdAtTs: Date.now(),
       totalWeightKg,
       items: cartSummary.items.map(({ product, packSize, qty }) => ({
         productId: product.id,
@@ -280,27 +424,62 @@ export default function App() {
 
     setOrders((prev) => [newOrder, ...prev]);
     setCart({});
+    fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order: newOrder }),
+    }).catch(() => {});
     return newOrder;
   };
+
+  const myOrders = useMemo(() => {
+    if (!currentUser) return [];
+    return orders.filter(
+      (o) =>
+        (o.userId && o.userId === currentUser.id) ||
+        (o.phone && o.phone === currentUser.phone)
+    );
+  }, [orders, currentUser]);
 
   const handleUpdateOrderStatus = (orderId, nextStatus) => {
     setOrders((prev) =>
       prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o))
     );
+    fetch('/api/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: orderId, updates: { status: nextStatus } }),
+    }).catch(() => {});
   };
 
   const handleUpdateOrder = (orderId, updater) => {
     setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? (typeof updater === 'function' ? updater(o) : { ...o, ...updater }) : o))
+      prev.map((o) => {
+        if (o.id !== orderId) return o;
+        const updated = typeof updater === 'function' ? updater(o) : { ...o, ...updater };
+        fetch('/api/orders', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: orderId, updates: { items: updated.items, status: updated.status } }),
+        }).catch(() => {});
+        return updated;
+      })
     );
   };
 
   const handleDeleteOrder = (orderId) => {
     setOrders((prev) => prev.filter((o) => o.id !== orderId));
+    fetch(`/api/orders?id=${encodeURIComponent(orderId)}`, { method: 'DELETE' }).catch(() => {});
   };
 
   const handleCreateOrder = (newOrder) => {
-    setOrders((prev) => [newOrder, ...prev]);
+    const withTs = { ...newOrder, createdAtTs: newOrder.createdAtTs || Date.now() };
+    setOrders((prev) => [withTs, ...prev]);
+    fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order: withTs }),
+    }).catch(() => {});
   };
 
   return (
@@ -321,7 +500,9 @@ export default function App() {
           if (isAdminRoute) navigateToStore();
         }}
         onGoHome={navigateToStore}
-        onOpenAdmin={navigateToAdmin}
+        onOpenMyOrders={navigateToMyOrders}
+        currentUser={currentUser}
+        onOpenAuth={() => setShowAuthModal(true)}
         cartCount={cartSummary.count}
         cartTotal={cartSummary.grandTotal}
         onOpenCart={() => setIsCartOpen(true)}
@@ -347,6 +528,14 @@ export default function App() {
               onBackToStore={navigateToStore}
             />
           )
+        ) : isMyOrdersView ? (
+          <MyOrdersPage
+            currentUser={currentUser}
+            orders={myOrders}
+            onOpenAuth={() => setShowAuthModal(true)}
+            onLogoutUser={handleLogoutUser}
+            onBackToStore={navigateToStore}
+          />
         ) : selectedProduct ? (
           <ProductDetailPage
             product={selectedProduct}
@@ -387,6 +576,14 @@ export default function App() {
             <span>Mandi Direct Rates</span>
             <span>·</span>
             <span>GST Billing</span>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={navigateToAdmin}
+              className="text-light-primary dark:text-dark-primary underline hover:opacity-80"
+            >
+              Admin Panel
+            </button>
           </div>
         </div>
       </footer>
@@ -399,19 +596,35 @@ export default function App() {
         onPlaceOrder={handlePlaceOrder}
         selectedZone={selectedZone}
         customLocation={customLocation}
+        currentUser={currentUser}
         gstin={gstin}
         onGstinChange={setGstin}
         grandTotal={cartSummary.grandTotal}
       />
 
+      <UserAuthModal
+        isOpen={showAuthModal}
+        onClose={() => {
+          setShowAuthModal(false);
+          setPendingCartAction(null);
+        }}
+        onAuthSuccess={handleUserAuth}
+        defaultLocation={customLocation ? customLocation.label : selectedZone.label}
+        promptMessage={
+          pendingCartAction
+            ? 'Cart mein item add karne ke liye pehle Sign Up / Login karein'
+            : ''
+        }
+      />
+
       {/* Mobile Bottom Navigation Bar */}
       <MobileBottomBar
-        isAdminRoute={isAdminRoute}
+        activeView={isAdminRoute ? 'admin' : isMyOrdersView ? 'orders' : 'home'}
         cartCount={cartSummary.count}
-        pendingOrdersCount={orders.filter((o) => o.status === 'Pending').length}
+        myOrdersCount={myOrders.length}
         onGoHome={navigateToStore}
         onFocusSearch={() => {
-          if (isAdminRoute || selectedProduct) {
+          if (isAdminRoute || isMyOrdersView || selectedProduct) {
             navigateToStore();
           }
           setTimeout(() => {
@@ -422,7 +635,7 @@ export default function App() {
             }
           }, 50);
         }}
-        onOpenAdmin={navigateToAdmin}
+        onOpenMyOrders={navigateToMyOrders}
         onOpenCart={() => setIsCartOpen(true)}
       />
     </div>
