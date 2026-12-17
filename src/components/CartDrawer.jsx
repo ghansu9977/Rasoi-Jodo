@@ -78,7 +78,7 @@ export default function CartDrawer({
       {/* Drawer Panel */}
       <aside
         aria-label="Morning Order Cart"
-        className="relative z-10 w-full sm:max-w-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface h-full flex flex-col shadow-2xl border-l border-light-outline-variant dark:border-dark-outline-variant"
+        className="relative z-10 w-full sm:max-w-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface h-[100dvh] max-h-[100dvh] flex flex-col shadow-2xl border-l border-light-outline-variant dark:border-dark-outline-variant"
       >
         {/* Header */}
         <div className="px-gutter-md py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
@@ -135,14 +135,21 @@ export default function CartDrawer({
               </button>
             </div>
           ) : cartItems.length === 0 ? (
-            <div className="text-center py-16 space-y-2">
-              <span className="material-symbols-outlined text-[44px] text-light-outline dark:text-dark-outline">
+            <div className="text-center py-14 space-y-3">
+              <span className="material-symbols-outlined text-[48px] text-light-outline dark:text-dark-outline">
                 shopping_basket
               </span>
               <p className="font-title text-title-md">Your cart is empty</p>
-              <p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-xs mx-auto">
                 Select pack sizes and add vegetables to schedule your 5:30 AM delivery.
               </p>
+              <button
+                type="button"
+                onClick={onClose}
+                className="mt-2 px-5 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-white font-label text-label-md font-semibold"
+              >
+                Browse Vegetables
+              </button>
             </div>
           ) : (
             <>
@@ -286,7 +293,7 @@ export default function CartDrawer({
 
         {/* Footer Totals */}
         {cartItems.length > 0 && !orderPlaced && (
-          <div className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container space-y-2">
+          <div className="p-gutter-md pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container space-y-2 shrink-0">
             <div className="flex justify-between text-body-md">
               <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 Total Weight

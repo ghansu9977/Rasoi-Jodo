@@ -499,7 +499,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col overflow-x-hidden bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface pb-24 sm:pb-0">
+    <div className="min-h-screen flex flex-col overflow-x-clip bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface pb-24 sm:pb-0">
       <TopBarAndHeader
         selectedZone={selectedZone}
         customLocation={customLocation}
