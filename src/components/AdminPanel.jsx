@@ -65,6 +65,17 @@ export default function AdminPanel({
     }));
   };
 
+  const handleRemoveOrderItem = (orderId, itemIndex) => {
+    if (!onUpdateOrder) return;
+    onUpdateOrder(orderId, (order) => {
+      const nextItems = order.items.filter((_, idx) => idx !== itemIndex);
+      const nextWeight = Number(
+        nextItems.reduce((sum, it) => sum + (Number(it.packSize) || 0) * (Number(it.qty) || 0), 0).toFixed(2)
+      );
+      return { ...order, items: nextItems, totalWeightKg: nextWeight };
+    });
+  };
+
   const handleUpdateItemRate = (orderId, itemIndex, rawValue) => {
     if (!onUpdateOrder) return;
     const numericRate = rawValue === '' ? '' : Math.max(0, Number(rawValue) || 0);
@@ -595,6 +606,17 @@ export default function AdminPanel({
                             <div className="w-20 text-right font-mono text-mono-sm font-semibold text-light-primary dark:text-dark-primary tabular-nums">
                               ₹{itemAmount.toLocaleString('en-IN')}
                             </div>
+                            {order.items.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveOrderItem(order.id, idx)}
+                                title="Remove item from order"
+                                aria-label={`Remove ${item.name}`}
+                                className="p-1 rounded text-light-outline hover:text-light-error transition-colors"
+                              >
+                                <span className="material-symbols-outlined text-[16px]">close</span>
+                              </button>
+                            )}
                           </div>
                         </div>
                       );

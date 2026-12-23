@@ -17,6 +17,34 @@ function formatRs(num) {
   return `Rs. ${Number(num || 0).toLocaleString('en-IN')}`;
 }
 
+function numberToIndianWords(amount) {
+  const num = Math.round(Number(amount) || 0);
+  if (num === 0) return 'Zero Rupees Only';
+  const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+    'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seven', 'Eighty', 'Ninety'];
+  // fix 70 typo
+  tens[7] = 'Seventy';
+
+  const twoDigits = (n) => (n < 20 ? ones[n] : `${tens[Math.floor(n / 10)]}${n % 10 ? ' ' + ones[n % 10] : ''}`);
+  const threeDigits = (n) => {
+    const h = Math.floor(n / 100);
+    const rem = n % 100;
+    return `${h ? ones[h] + ' Hundred' : ''}${h && rem ? ' ' : ''}${rem ? twoDigits(rem) : ''}`;
+  };
+
+  let n = num;
+  const parts = [];
+  const crore = Math.floor(n / 10000000); n %= 10000000;
+  const lakh = Math.floor(n / 100000); n %= 100000;
+  const thousand = Math.floor(n / 1000); n %= 1000;
+  if (crore) parts.push(`${twoDigits(crore)} Crore`);
+  if (lakh) parts.push(`${twoDigits(lakh)} Lakh`);
+  if (thousand) parts.push(`${twoDigits(thousand)} Thousand`);
+  if (n) parts.push(threeDigits(n));
+  return `Rupees ${parts.join(' ')} Only`;
+}
+
 function buildPdfDocument(order, totalAmount, packedAmount, packedCount) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -126,30 +154,52 @@ function buildPdfDocument(order, totalAmount, packedAmount, packedCount) {
   });
 
   const finalY = (doc.lastAutoTable?.finalY || 240) + 18;
+  const pendingAmount = Math.max(0, totalAmount - packedAmount);
+  const amountWords = numberToIndianWords(totalAmount);
 
-  // Summary & Grand Total Box
+  // Summary & Amount in Words
   doc.setTextColor(75, 85, 99);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
-  doc.text(`Total Items: ${order.items.length}`, 36, finalY + 12);
-  doc.text(`Total Weight: ${order.totalWeightKg} kg`, 36, finalY + 27);
-  doc.text(`Packed / Done: ${packedCount}/${order.items.length} (${formatRs(packedAmount)})`, 36, finalY + 42);
+  doc.text(`Total Items: ${order.items.length}   |   Total Weight: ${order.totalWeightKg} kg`, 36, finalY + 12);
+  doc.text(`Packed / Done: ${packedCount}/${order.items.length} (${formatRs(packedAmount)})   |   Pending: ${formatRs(pendingAmount)}`, 36, finalY + 27);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(14, 63, 36);
+  doc.text(`In Words: ${amountWords}`, 36, finalY + 44, { maxWidth: pageWidth - 265 });
+
   if (order.notes) {
+    doc.setFont('helvetica', 'normal');
     doc.setTextColor(146, 64, 14);
-    doc.text(`Note: ${order.notes}`, 36, finalY + 58, { maxWidth: pageWidth - 270 });
+    doc.text(`Note: ${order.notes}`, 36, finalY + 60, { maxWidth: pageWidth - 265 });
   }
+
+  // Verified Dispatch Stamp Badge
+  doc.setDrawColor(23, 109, 20);
+  doc.setLineWidth(1.2);
+  doc.roundedRect(36, finalY + 72, 138, 22, 4, 4, 'S');
+  doc.setTextColor(23, 109, 20);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.text('RASOI JODO · MANDI VERIFIED', 105, finalY + 86, { align: 'center' });
 
   // Grand Total Card
   doc.setFillColor(14, 63, 36);
-  doc.roundedRect(pageWidth - 216, finalY, 180, 56, 6, 6, 'F');
-  doc.setTextColor(220, 230, 220);
+  doc.roundedRect(pageWidth - 216, finalY, 180, 62, 6, 6, 'F');
+  doc.setTextColor(246, 193, 90);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
-  doc.text('GRAND TOTAL', pageWidth - 50, finalY + 18, { align: 'right' });
+  doc.text('GRAND TOTAL (INR)', pageWidth - 50, finalY + 19, { align: 'right' });
 
   doc.setTextColor(255, 255, 255);
-  doc.setFontSize(17);
-  doc.text(formatRs(totalAmount), pageWidth - 50, finalY + 42, { align: 'right' });
+  doc.setFontSize(18);
+  doc.text(formatRs(totalAmount), pageWidth - 50, finalY + 44, { align: 'right' });
+
+  doc.setTextColor(210, 225, 210);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.5);
+  doc.text('Pay via UPI / Cash / Kitchen Credit', pageWidth - 50, finalY + 56, { align: 'right' });
 
   // Footer
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -543,31 +593,42 @@ export default function InvoiceModal({ order, onClose }) {
             </table>
           </div>
 
-          {/* Totals */}
+          {/* Totals & Unique Verified Stamp */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md pt-gutter-sm">
-            <div className="space-y-1 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <div className="space-y-1.5 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               <div>
                 Total Weight:{' '}
                 <span className="font-mono font-semibold text-light-on-surface dark:text-dark-on-surface">
                   {order.totalWeightKg} kg
                 </span>
-              </div>
-              <div>
+                <span className="mx-2 opacity-40">·</span>
                 Items Done:{' '}
                 <span className="font-mono font-semibold text-light-on-surface dark:text-dark-on-surface">
                   {packedItems.length} / {order.items.length}
                 </span>{' '}
                 ({formatINR(packedAmount)})
               </div>
+              <div className="font-label text-label-sm font-semibold text-light-primary dark:text-dark-primary">
+                In Words: {numberToIndianWords(totalAmount)}
+              </div>
               {order.notes && (
                 <div className="text-amber-800 dark:text-amber-200">Note: {order.notes}</div>
               )}
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-emerald-600/40 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200 font-label text-[11px] font-bold tracking-wide">
+                <span className="material-symbols-outlined text-[14px]">verified</span>
+                <span>RASOI JODO · MANDI VERIFIED BILL</span>
+              </div>
             </div>
 
-            <div className="p-gutter-md rounded-lg bg-light-primary text-light-on-primary sm:min-w-[220px] sm:text-right">
-              <div className="font-label text-label-sm uppercase opacity-80">Grand Total</div>
-              <div className="font-display text-headline-md font-bold tabular-nums">
+            <div className="p-gutter-md rounded-xl bg-gradient-to-br from-[#0B361E] to-[#155732] text-white sm:min-w-[230px] sm:text-right shadow-sm">
+              <div className="font-label text-label-sm uppercase text-[#F6C15A] font-bold">
+                Grand Total (INR)
+              </div>
+              <div className="font-display text-headline-md font-bold tabular-nums mt-0.5">
                 {formatINR(totalAmount)}
+              </div>
+              <div className="text-[11px] text-white/75 mt-0.5">
+                Pay via UPI / Cash / Kitchen Credit
               </div>
             </div>
           </div>
