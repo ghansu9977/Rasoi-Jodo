@@ -45,68 +45,95 @@ function numberToIndianWords(amount) {
   return `Rupees ${parts.join(' ')} Only`;
 }
 
-function buildPdfDocument(order, totalAmount, packedAmount, packedCount) {
+async function loadLogoDataUrl() {
+  try {
+    const res = await fetch('/rasoi-jodo-logo.jpg');
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function buildPdfDocument(order, totalAmount, packedAmount, packedCount) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
+  const logoDataUrl = await loadLogoDataUrl();
 
-  // Header Banner
+  // Header Banner + Gold Accent Stripe
   doc.setFillColor(14, 63, 36); // #0E3F24
-  doc.rect(0, 0, pageWidth, 86, 'F');
+  doc.rect(0, 0, pageWidth, 92, 'F');
+  doc.setFillColor(246, 193, 90); // #F6C15A gold accent stripe
+  doc.rect(0, 92, pageWidth, 4, 'F');
+
+  let textStartX = 36;
+  if (logoDataUrl) {
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(36, 18, 56, 56, 8, 8, 'F');
+    doc.addImage(logoDataUrl, 'JPEG', 39, 21, 50, 50);
+    textStartX = 104;
+  }
 
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(20);
-  doc.text('RASOI JODO', 36, 36);
+  doc.text('RASOI JODO', textStartX, 38);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(235, 240, 235);
-  doc.text('Mandi Se Seedha Aapki Rasoi Tak. | B2B Wholesale Supply', 36, 54);
-  doc.text('Supplier Hub: Choithram Sabzi Mandi, Indore, MP', 36, 68);
+  doc.text('Mandi Se Seedha Aapki Rasoi Tak. | B2B Wholesale Supply', textStartX, 55);
+  doc.text('Dispatch Hub: Choithram Sabzi Mandi, Indore (M.P.)', textStartX, 69);
 
   doc.setTextColor(246, 193, 90); // #F6C15A
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
-  doc.text('INVOICE', pageWidth - 36, 34, { align: 'right' });
+  doc.text('TAX / MANDI INVOICE', pageWidth - 36, 36, { align: 'right' });
 
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
-  doc.text(`Invoice No: INV-${order.id}`, pageWidth - 36, 50, { align: 'right' });
-  doc.text(`Date: ${order.createdAtLabel}`, pageWidth - 36, 64, { align: 'right' });
+  doc.text(`Invoice No: INV-${order.id}`, pageWidth - 36, 53, { align: 'right' });
+  doc.text(`Date: ${order.createdAtLabel}`, pageWidth - 36, 68, { align: 'right' });
 
   // Billed To & Delivery Info Box
   doc.setFillColor(251, 243, 225); // #FBF3E1
-  doc.roundedRect(36, 102, pageWidth - 72, 76, 6, 6, 'F');
+  doc.roundedRect(36, 110, pageWidth - 72, 76, 6, 6, 'F');
 
   doc.setTextColor(107, 114, 128);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
-  doc.text('BILLED TO (KITCHEN / VENDOR)', 48, 119);
-  doc.text('DELIVERY DETAILS', pageWidth - 48, 119, { align: 'right' });
+  doc.text('BILLED TO (KITCHEN / VENDOR)', 48, 127);
+  doc.text('DELIVERY DETAILS', pageWidth - 48, 127, { align: 'right' });
 
   doc.setTextColor(31, 27, 17);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
-  doc.text(String(order.kitchenName || 'Vendor'), 48, 136);
+  doc.text(String(order.kitchenName || 'Vendor'), 48, 144);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
-  doc.text(`Phone: ${order.phone || '-'}`, 48, 151);
+  doc.text(`Phone: ${order.phone || '-'}`, 48, 159);
   if (order.gstin) {
-    doc.text(`GSTIN: ${order.gstin}`, 48, 165);
+    doc.text(`GSTIN: ${order.gstin}`, 48, 173);
   }
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
-  doc.text(String(order.location || 'Indore, MP'), pageWidth - 48, 136, { align: 'right' });
+  doc.text(String(order.location || 'Indore, MP'), pageWidth - 48, 144, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
-  doc.text(`Slot: ${order.slot || 'Morning Delivery'}`, pageWidth - 48, 151, { align: 'right' });
+  doc.text(`Slot: ${order.slot || 'Morning Delivery'}`, pageWidth - 48, 159, { align: 'right' });
   doc.setTextColor(14, 63, 36);
   doc.setFont('helvetica', 'bold');
-  doc.text(`Order ID: ${order.id}  |  Status: ${order.status}`, pageWidth - 48, 165, { align: 'right' });
+  doc.text(`Order ID: ${order.id}  |  Status: ${order.status}`, pageWidth - 48, 173, { align: 'right' });
 
   // Itemized Table
   const tableRows = order.items.map((item, idx) => {
@@ -125,7 +152,7 @@ function buildPdfDocument(order, totalAmount, packedAmount, packedCount) {
   });
 
   autoTable(doc, {
-    startY: 192,
+    startY: 200,
     margin: { left: 36, right: 36 },
     head: [['#', 'Item', 'Pack x Qty', 'Weight', 'Rate/kg', 'Status', 'Amount']],
     body: tableRows,
@@ -388,13 +415,13 @@ export default function InvoiceModal({ order, onClose }) {
     }
   };
 
-  const handleDownloadPdf = () => {
-    const doc = buildPdfDocument(order, totalAmount, packedAmount, packedItems.length);
+  const handleDownloadPdf = async () => {
+    const doc = await buildPdfDocument(order, totalAmount, packedAmount, packedItems.length);
     doc.save(`RasoiJodo-Invoice-${order.id}.pdf`);
   };
 
   const handleSharePdf = async () => {
-    const doc = buildPdfDocument(order, totalAmount, packedAmount, packedItems.length);
+    const doc = await buildPdfDocument(order, totalAmount, packedAmount, packedItems.length);
     const pdfBlob = doc.output('blob');
     const fileName = `RasoiJodo-Invoice-${order.id}.pdf`;
     const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
@@ -469,30 +496,33 @@ export default function InvoiceModal({ order, onClose }) {
         {/* Scrollable Invoice Sheet */}
         <div className="flex-1 overflow-y-auto p-gutter-md sm:p-gutter-lg space-y-gutter-md">
           {/* Brand & Invoice Meta */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
-            <div className="flex items-center gap-gutter-sm">
+          <div className="rounded-xl bg-gradient-to-r from-[#0B361E] via-[#0E3F24] to-[#155732] text-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-4 border-[#F6C15A]">
+            <div className="flex items-center gap-3">
               <img
                 src="/rasoi-jodo-logo.jpg"
                 alt="Rasoi Jodo"
-                className="w-11 h-11 rounded object-cover border border-light-outline-variant dark:border-dark-outline-variant"
+                className="w-14 h-14 rounded-xl object-contain bg-white p-1 shadow-sm shrink-0"
               />
               <div>
-                <div className="font-display text-title-lg font-bold text-light-primary dark:text-dark-primary">
+                <div className="font-display text-title-lg font-bold text-white">
                   Rasoi Jodo
                 </div>
-                <div className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Mandi Se Seedha Aapki Rasoi Tak. · Wholesale Supply
+                <div className="font-body text-label-sm text-white/80">
+                  Mandi Se Seedha Aapki Rasoi Tak. · Choithram Mandi, Indore
                 </div>
               </div>
             </div>
             <div className="sm:text-right">
-              <div className="font-mono text-mono-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
+              <div className="font-label text-[11px] uppercase tracking-wider text-[#F6C15A] font-bold">
+                Tax / Mandi Invoice
+              </div>
+              <div className="font-mono text-mono-sm font-semibold text-white">
                 INV-{order.id}
               </div>
-              <div className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <div className="font-mono text-label-sm text-white/80">
                 Order: {order.id} · {order.createdAtLabel}
               </div>
-              <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
+              <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-white/15 text-[#F6C15A] font-label text-label-sm font-semibold">
                 {order.status}
               </span>
             </div>

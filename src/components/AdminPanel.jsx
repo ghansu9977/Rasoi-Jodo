@@ -558,10 +558,10 @@ export default function AdminPanel({
                       return (
                         <div
                           key={`${order.id}-${item.productId}-${idx}`}
-                          className={`flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-body-md py-2 px-2.5 rounded border transition-colors ${
+                          className={`flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-body-md py-2 px-3 rounded-lg border transition-colors ${
                             isDone
-                              ? 'bg-emerald-50/90 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800'
-                              : 'bg-light-surface-container-low dark:bg-dark-surface-container-high border-transparent'
+                              ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-300/80 dark:border-emerald-800/70'
+                              : 'bg-light-surface-container-low dark:bg-dark-surface-container-high border-light-outline-variant/50 dark:border-dark-outline-variant/50'
                           }`}
                         >
                           <label className="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer select-none">
@@ -569,14 +569,21 @@ export default function AdminPanel({
                               type="checkbox"
                               checked={isDone}
                               onChange={() => handleToggleItemPacked(order.id, idx)}
-                              className="w-4 h-4 rounded border-light-outline text-light-primary focus:ring-light-primary cursor-pointer"
+                              className="w-4 h-4 rounded border-light-outline text-light-primary focus:ring-light-primary cursor-pointer accent-[#0E3F24]"
                             />
                             <div className="min-w-0">
-                              <div className={isDone ? 'line-through text-emerald-900 dark:text-emerald-200' : ''}>
-                                <span className="font-medium">{item.name}</span>{' '}
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+                                  {item.name}
+                                </span>
                                 <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant text-label-sm">
                                   ({item.nameHi})
                                 </span>
+                                {isDone && (
+                                  <span className="px-1.5 py-0.5 rounded bg-emerald-600/15 text-emerald-800 dark:text-emerald-200 font-label text-[10px] font-bold">
+                                    ✓ Packed
+                                  </span>
+                                )}
                               </div>
                               <div className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
                                 {item.qty} × {formatPackSize(item.packSize, item.unit)} ={' '}
