@@ -140,7 +140,10 @@ export default function AdminPanel({
   }, [rateSearch]);
 
   const configuredRatesCount = useMemo(
-    () => PRODUCTS.filter((p) => Number(productRates[p.id]) > 0).length,
+    () =>
+      PRODUCTS.filter(
+        (p) => (Number(productRates[p.id]) || Number(p.sellingPrice) || 0) > 0
+      ).length,
     [productRates]
   );
 
@@ -676,7 +679,10 @@ export default function AdminPanel({
 
           <div className="divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50 max-h-[65vh] overflow-y-auto">
             {filteredRateProducts.map((product) => {
-              const currentRate = productRates[product.id] ?? '';
+              const currentRate =
+                productRates[product.id] !== undefined
+                  ? productRates[product.id]
+                  : product.sellingPrice ?? '';
               return (
                 <div
                   key={product.id}

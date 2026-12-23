@@ -27,14 +27,21 @@ export const DELIVERY_ZONES = [
   },
 ];
 
+function getTickerPrice(slug) {
+  const found = productsData.products.find((p) => p.slug === slug);
+  return typeof found?.sellingPrice === 'number' && found.sellingPrice > 0
+    ? `₹${found.sellingPrice}/kg`
+    : 'Mandi Live';
+}
+
 export const MANDI_TICKER = [
-  { item: 'Potato (आलू)', price: 'Mandi Live', change: '25kg Pack', trend: 'flat' },
-  { item: 'Red Onion (प्याज)', price: 'Mandi Live', change: '25kg Pack', trend: 'flat' },
-  { item: 'Tomato (टमाटर)', price: 'Mandi Live', change: '25kg Pack', trend: 'flat' },
-  { item: 'Green Chilli (हरी मिर्च)', price: 'Mandi Live', change: '5kg Pack', trend: 'flat' },
-  { item: 'Coriander (हरा धनिया)', price: 'Mandi Live', change: '250g+', trend: 'flat' },
-  { item: 'Button Mushroom (बटन मशरूम)', price: 'Mandi Live', change: 'Fresh', trend: 'flat' },
-  { item: 'Peeled Garlic (छिला लहसुन)', price: 'Mandi Live', change: 'Pre-cut', trend: 'flat' },
+  { item: 'Potato (आलू)', price: getTickerPrice('potato'), change: '25kg Pack', trend: 'flat' },
+  { item: 'Red Onion (प्याज)', price: getTickerPrice('red-onion'), change: '25kg Pack', trend: 'flat' },
+  { item: 'Tomato (टमाटर)', price: getTickerPrice('tomato'), change: '25kg Pack', trend: 'flat' },
+  { item: 'Green Chilli (हरी मिर्च)', price: getTickerPrice('green-chilli'), change: '5kg Pack', trend: 'flat' },
+  { item: 'Coriander (हरा धनिया)', price: getTickerPrice('coriander'), change: '250g+', trend: 'flat' },
+  { item: 'Button Mushroom (बटन मशरूम)', price: getTickerPrice('button-mushroom'), change: 'Fresh', trend: 'flat' },
+  { item: 'Garlic (लहसुन)', price: getTickerPrice('garlic'), change: 'Wholesale', trend: 'flat' },
 ];
 
 export const CATEGORY_META = {
