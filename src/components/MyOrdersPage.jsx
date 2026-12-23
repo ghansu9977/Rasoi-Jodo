@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { formatPackSize } from '../data/catalog';
+import { playOrderChime, requestNotificationPermission } from '../utils/notify';
+import { registerFcmToken } from '../utils/fcm';
 import InvoiceModal from './InvoiceModal';
 
 function computeItemAmount(item) {
@@ -24,6 +26,24 @@ export default function MyOrdersPage({
   onBackToStore,
 }) {
   const [invoiceOrder, setInvoiceOrder] = useState(null);
+  const [notifPerm, setNotifPerm] = useState(() =>
+    typeof window !== 'undefined' && 'Notification' in window
+      ? Notification.permission
+      : 'default'
+  );
+
+  const handleEnableUserAlerts = async () => {
+    playOrderChime();
+    const res = await requestNotificationPermission();
+    setNotifPerm(res);
+    if (res === 'granted' && currentUser) {
+      await registerFcmToken({
+        role: 'customer',
+        userId: currentUser.id,
+        phone: currentUser.phone,
+      });
+    }
+  };
 
   return (
     <div className="max-w-[960px] mx-auto px-3 sm:px-gutter-md lg:px-page-margin py-gutter-lg space-y-gutter-md">
@@ -42,7 +62,26 @@ export default function MyOrdersPage({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {currentUser && (
+            <button
+              type="button"
+              onClick={handleEnableUserAlerts}
+              title="Enable order status push notifications"
+              className={`inline-flex items-center gap-1 px-3 py-2 rounded-lg border font-label text-label-md transition-colors ${
+                notifPerm === 'granted'
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200'
+                  : 'border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-high'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                {notifPerm === 'granted' ? 'notifications_active' : 'notifications'}
+              </span>
+              <span className="hidden sm:inline">
+                {notifPerm === 'granted' ? 'Alerts On' : 'Enable Alerts'}
+              </span>
+            </button>
+          )}
           {currentUser && onRefreshOrders && (
             <button
               type="button"

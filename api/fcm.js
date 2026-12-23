@@ -58,6 +58,8 @@ export default async function handler(req, res) {
       let filter = {};
       if (targetRole === 'admin') {
         filter = { role: 'admin' };
+      } else if (targetRole === 'customer') {
+        filter = { role: 'customer' };
       } else if (targetUserId || targetPhone) {
         filter = {
           $or: [

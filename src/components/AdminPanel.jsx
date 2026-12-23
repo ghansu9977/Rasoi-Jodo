@@ -60,6 +60,7 @@ export default function AdminPanel({
   };
 
   const [testPushStatus, setTestPushStatus] = useState('');
+  const [testUserStatus, setTestUserStatus] = useState('');
   const handleTestPush = async () => {
     setTestPushStatus('Sending...');
     try {
@@ -88,6 +89,35 @@ export default function AdminPanel({
     } finally {
       playOrderChime();
       setTimeout(() => setTestPushStatus(''), 4000);
+    }
+  };
+
+  const handleTestUserPush = async () => {
+    setTestUserStatus('Sending...');
+    try {
+      const res = await fetch('/api/fcm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'send',
+          targetRole: 'customer',
+          title: 'Rasoi Jodo — Fresh Mandi Update',
+          body: 'Aaj ke fresh mandi rates aur order status live hain!',
+          url: '/',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok && data.sent > 0) {
+        setTestUserStatus(`User Sent (${data.sent})`);
+      } else if (data.skipped) {
+        setTestUserStatus('FCM Key Pending');
+      } else {
+        setTestUserStatus(data.sent === 0 ? 'No User Token' : 'Failed');
+      }
+    } catch {
+      setTestUserStatus('Failed');
+    } finally {
+      setTimeout(() => setTestUserStatus(''), 4000);
     }
   };
 
@@ -319,17 +349,30 @@ export default function AdminPanel({
             <span>{notifPerm === 'granted' ? 'Alerts On' : 'Enable Alerts'}</span>
           </button>
           {notifPerm === 'granted' && (
-            <button
-              type="button"
-              onClick={handleTestPush}
-              title="Send a test FCM push notification"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[#F6C15A] font-label text-label-md transition-colors"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                send
-              </span>
-              <span>{testPushStatus || 'Test Push'}</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={handleTestPush}
+                title="Send a test FCM push notification to Admin"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[#F6C15A] font-label text-label-md transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  send
+                </span>
+                <span>{testPushStatus || 'Test Admin'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleTestUserPush}
+                title="Send a test FCM push notification to Users"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-emerald-200 font-label text-label-md transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  campaign
+                </span>
+                <span>{testUserStatus || 'Notify Users'}</span>
+              </button>
+            </>
           )}
           {onRefreshOrders && (
             <button
