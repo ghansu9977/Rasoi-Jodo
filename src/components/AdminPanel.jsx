@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { PRODUCTS, formatPackSize, matchesProductSearch } from '../data/catalog';
+import { playOrderChime, requestNotificationPermission } from '../utils/notify';
 import InvoiceModal from './InvoiceModal';
 
 function computeItemAmount(item) {
@@ -27,6 +28,7 @@ export default function AdminPanel({
   onUpdateOrder,
   onCreateOrder,
   onDeleteOrder,
+  onClearAllOrders,
   onRefreshOrders,
   onBackToStore,
   onLogout,
@@ -41,6 +43,17 @@ export default function AdminPanel({
   const [copied, setCopied] = useState(false);
   const [invoiceOrderId, setInvoiceOrderId] = useState(null);
   const [showNewOrderModal, setShowNewOrderModal] = useState(false);
+  const [notifPerm, setNotifPerm] = useState(() =>
+    typeof window !== 'undefined' && 'Notification' in window
+      ? Notification.permission
+      : 'default'
+  );
+
+  const handleEnableAlerts = async () => {
+    playOrderChime();
+    const res = await requestNotificationPermission();
+    setNotifPerm(res);
+  };
 
   const invoiceOrder = useMemo(
     () => orders.find((o) => o.id === invoiceOrderId) || null,
@@ -254,6 +267,21 @@ export default function AdminPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleEnableAlerts}
+            title="Enable live order sound & browser notifications"
+            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border font-label text-label-md transition-colors ${
+              notifPerm === 'granted'
+                ? 'bg-emerald-500/20 border-emerald-300/40 text-emerald-100'
+                : 'bg-white/10 hover:bg-white/20 border-white/15 text-white'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              {notifPerm === 'granted' ? 'notifications_active' : 'notifications'}
+            </span>
+            <span>{notifPerm === 'granted' ? 'Alerts On' : 'Enable Alerts'}</span>
+          </button>
           {onRefreshOrders && (
             <button
               type="button"
@@ -265,6 +293,26 @@ export default function AdminPanel({
                 refresh
               </span>
               <span>Sync</span>
+            </button>
+          )}
+          {onClearAllOrders && orders.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                if (
+                  window.confirm(
+                    `Clear all ${orders.length} orders from MongoDB & start fresh? This cannot be undone.`
+                  )
+                ) {
+                  onClearAllOrders();
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-500/20 hover:bg-red-500/35 border border-red-300/30 text-red-100 font-label text-label-md transition-colors"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                delete_sweep
+              </span>
+              <span>Clear All</span>
             </button>
           )}
           {onCreateOrder && (

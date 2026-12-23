@@ -46,6 +46,11 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'DELETE') {
+      const clearAll = req.query?.all === 'true' || req.body?.all === true;
+      if (clearAll) {
+        await ordersCol.deleteMany({});
+        return res.status(200).json({ ok: true, cleared: true });
+      }
       const id = req.query?.id || req.body?.id;
       if (!id) {
         return res.status(400).json({ error: 'Order id required.' });

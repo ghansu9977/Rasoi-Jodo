@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import TopBarAndHeader from './components/TopBarAndHeader';
 import HeroAndTicker from './components/HeroAndTicker';
 import CatalogSection from './components/CatalogSection';
@@ -10,6 +10,7 @@ import MobileBottomBar from './components/MobileBottomBar';
 import UserAuthModal from './components/UserAuthModal';
 import MyOrdersPage from './components/MyOrdersPage';
 import { DELIVERY_ZONES, PRODUCTS, matchesProductSearch } from './data/catalog';
+import { playOrderChime, sendBrowserNotification } from './utils/notify';
 
 const ORDERS_STORAGE_KEY = 'rasoi_jodo_orders_v1';
 const ADMIN_SESSION_KEY = 'rasoi_jodo_admin_session';
@@ -82,6 +83,17 @@ export default function App() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [pendingCartAction, setPendingCartAction] = useState(null);
   const [pendingCustomItem, setPendingCustomItem] = useState(null);
+  const [toastAlert, setToastAlert] = useState(null);
+  const hasSyncedAdminRef = useRef(false);
+
+  const triggerLiveAlert = (title, message) => {
+    setToastAlert({ id: Date.now(), title, message });
+    playOrderChime();
+    sendBrowserNotification(title, message);
+    setTimeout(() => {
+      setToastAlert((curr) => (curr?.title === title && curr?.message === message ? null : curr));
+    }, 6000);
+  };
   const [isAdminAuth, setIsAdminAuth] = useState(() => {
     try {
       return sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true';
@@ -455,21 +467,48 @@ export default function App() {
 
   const syncRemoteOrders = async () => {
     try {
-      const query =
-        isAdminRoute && isAdminAuth
-          ? 'scope=admin'
-          : currentUser
-          ? `userId=${encodeURIComponent(currentUser.id)}&phone=${encodeURIComponent(currentUser.phone)}`
-          : '';
+      const isAdminScope = isAdminRoute && isAdminAuth;
+      const query = isAdminScope
+        ? 'scope=admin'
+        : currentUser
+        ? `userId=${encodeURIComponent(currentUser.id)}&phone=${encodeURIComponent(currentUser.phone)}`
+        : '';
       if (!query) return;
       const res = await fetch(`/api/orders?${query}`);
       if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) return;
       const data = await res.json();
       if (Array.isArray(data.orders)) {
         setOrders((prev) => {
-          const byId = new Map(prev.map((o) => [o.id, o]));
-          data.orders.forEach((o) => byId.set(o.id, o));
-          return Array.from(byId.values()).sort(
+          const prevMap = new Map(prev.map((o) => [o.id, o]));
+
+          if (isAdminScope) {
+            if (hasSyncedAdminRef.current) {
+              const newOrders = data.orders.filter((o) => !prevMap.has(o.id));
+              if (newOrders.length > 0) {
+                const latest = newOrders[0];
+                triggerLiveAlert(
+                  `New Order #${latest.id}`,
+                  `${latest.kitchenName} (${latest.totalWeightKg} kg)`
+                );
+              }
+            }
+            hasSyncedAdminRef.current = true;
+            return [...data.orders].sort(
+              (a, b) => (b.createdAtTs || 0) - (a.createdAtTs || 0)
+            );
+          }
+
+          data.orders.forEach((o) => {
+            const old = prevMap.get(o.id);
+            if (old && old.status !== o.status) {
+              triggerLiveAlert(
+                `Order #${o.id} ${o.status}`,
+                `Your order is now marked as ${o.status}.`
+              );
+            }
+            prevMap.set(o.id, o);
+          });
+          return Array.from(prevMap.values()).sort(
             (a, b) => (b.createdAtTs || 0) - (a.createdAtTs || 0)
           );
         });
@@ -586,6 +625,7 @@ export default function App() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ order: newOrder }),
     }).catch(() => {});
+    triggerLiveAlert('Order Placed!', `Order #${newOrder.id} sent to Mandi Dispatch.`);
     return newOrder;
   };
 
@@ -627,6 +667,21 @@ export default function App() {
   const handleDeleteOrder = (orderId) => {
     setOrders((prev) => prev.filter((o) => o.id !== orderId));
     fetch(`/api/orders?id=${encodeURIComponent(orderId)}`, { method: 'DELETE' }).catch(() => {});
+  };
+
+  const handleClearAllOrders = async () => {
+    setOrders([]);
+    try {
+      localStorage.setItem(ORDERS_STORAGE_KEY, '[]');
+    } catch {
+      // ignore
+    }
+    try {
+      await fetch('/api/orders?all=true', { method: 'DELETE' });
+      triggerLiveAlert('Orders Cleared', 'All orders cleared from database. Fresh start ready!');
+    } catch {
+      triggerLiveAlert('Local Cleared', 'Local orders cleared.');
+    }
   };
 
   const handleCreateOrder = (newOrder) => {
@@ -775,6 +830,7 @@ export default function App() {
               onUpdateOrder={handleUpdateOrder}
               onCreateOrder={handleCreateOrder}
               onDeleteOrder={handleDeleteOrder}
+              onClearAllOrders={handleClearAllOrders}
               onRefreshOrders={syncRemoteOrders}
               onBackToStore={navigateToStore}
               onLogout={handleAdminLogout}
@@ -899,6 +955,29 @@ export default function App() {
             onOpenCart={() => setIsCartOpen((open) => !open)}
           />
         </>
+      )}
+      {toastAlert && (
+        <div
+          role="status"
+          className="fixed top-4 right-4 z-[60] max-w-sm rounded-xl bg-[#0E3F24] text-white border border-[#F6C15A]/60 shadow-2xl px-4 py-3 flex items-start gap-3 animate-bounce"
+          style={{ animationIterationCount: 1, animationDuration: '0.4s' }}
+        >
+          <span className="material-symbols-outlined text-[22px] text-[#F6C15A] shrink-0 mt-0.5">
+            notifications_active
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="font-title text-title-md leading-tight">{toastAlert.title}</div>
+            <div className="text-label-sm text-white/85 mt-0.5">{toastAlert.message}</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setToastAlert(null)}
+            aria-label="Dismiss notification"
+            className="p-0.5 rounded hover:bg-white/15 shrink-0"
+          >
+            <span className="material-symbols-outlined text-[18px]">close</span>
+          </button>
+        </div>
       )}
     </div>
   );
