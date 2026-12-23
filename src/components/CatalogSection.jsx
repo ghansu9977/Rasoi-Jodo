@@ -317,10 +317,33 @@ export default function CatalogSection({
   products,
   selectedCategory,
   onSelectCategory,
+  searchQuery = '',
   cart,
   onUpdateQty,
+  onAddCustomItem,
   onSelectProduct,
 }) {
+  const [showCustomForm, setShowCustomForm] = useState(false);
+  const [customName, setCustomName] = useState('');
+  const [customWeight, setCustomWeight] = useState('5');
+  const [customUnit, setCustomUnit] = useState('kg');
+  const [customAddedMsg, setCustomAddedMsg] = useState('');
+
+  const handleCustomSubmit = (e) => {
+    e.preventDefault();
+    const finalName = (customName || searchQuery).trim();
+    if (!finalName || !onAddCustomItem) return;
+    onAddCustomItem({
+      name: finalName,
+      weight: Math.max(0.25, Number(customWeight) || 1),
+      unit: customUnit,
+    });
+    setCustomName('');
+    setCustomWeight('5');
+    setCustomAddedMsg(`"${finalName}" added to your cart!`);
+    setTimeout(() => setCustomAddedMsg(''), 3000);
+  };
+
   return (
     <section
       id="catalog"
@@ -330,10 +353,82 @@ export default function CatalogSection({
         <h2 className="font-headline text-title-md sm:text-headline-md text-light-on-surface dark:text-dark-on-surface">
           Fresh Vegetables &amp; Catalog
         </h2>
-        <span className="font-label text-label-sm sm:text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          {products.length} {products.length === 1 ? 'item' : 'items'}
-        </span>
+        <div className="flex items-center gap-2">
+          {onAddCustomItem && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!customName && searchQuery.trim()) setCustomName(searchQuery.trim());
+                setShowCustomForm((v) => !v);
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sunrise-orange/15 text-sunrise-orange font-label text-[11px] sm:text-label-sm font-semibold hover:bg-sunrise-orange/25 transition-colors"
+            >
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                {showCustomForm ? 'close' : 'add_circle'}
+              </span>
+              <span>{showCustomForm ? 'Close' : 'Add Custom Item'}</span>
+            </button>
+          )}
+          <span className="font-label text-label-sm sm:text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {products.length} {products.length === 1 ? 'item' : 'items'}
+          </span>
+        </div>
       </div>
+
+      {/* Optional Manual Custom Item Form */}
+      {showCustomForm && onAddCustomItem && (
+        <form
+          onSubmit={handleCustomSubmit}
+          className="mb-4 p-3.5 rounded-xl bg-[#FBF3E1]/80 dark:bg-dark-surface-container border border-sunrise-orange/40 space-y-2.5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-label text-label-md font-semibold text-light-primary dark:text-dark-primary">
+              List mein item nahi hai? Manually add karein:
+            </span>
+            {customAddedMsg && (
+              <span className="font-label text-label-sm font-semibold text-success">
+                {customAddedMsg}
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input
+              type="text"
+              value={customName}
+              onChange={(e) => setCustomName(e.target.value)}
+              placeholder="Product name (e.g. Paneer, Soyabean, Imli)"
+              className="sm:col-span-6 px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-white dark:bg-dark-surface-container-high text-body-md focus:outline-none focus:ring-2 focus:ring-sunrise-orange"
+            />
+            <input
+              type="number"
+              min="0.25"
+              step="0.25"
+              value={customWeight}
+              onChange={(e) => setCustomWeight(e.target.value)}
+              placeholder="Qty"
+              aria-label="Custom item quantity"
+              className="sm:col-span-2 px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-white dark:bg-dark-surface-container-high font-mono text-mono-sm focus:outline-none focus:ring-2 focus:ring-sunrise-orange"
+            />
+            <select
+              value={customUnit}
+              onChange={(e) => setCustomUnit(e.target.value)}
+              aria-label="Unit"
+              className="sm:col-span-2 px-2.5 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-white dark:bg-dark-surface-container-high font-label text-label-md"
+            >
+              <option value="kg">kg</option>
+              <option value="pcs">pcs</option>
+              <option value="bunch">bunch</option>
+              <option value="pkt">pkt</option>
+            </select>
+            <button
+              type="submit"
+              className="sm:col-span-2 px-4 py-2 rounded-lg bg-sunrise-orange text-white font-label text-label-md font-bold hover:brightness-95 shadow-xs"
+            >
+              Add to Cart
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Category Filter Pills */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-3 sm:mb-gutter-md -mx-3 px-3 sm:mx-0 sm:px-0">
@@ -361,16 +456,33 @@ export default function CatalogSection({
 
       {/* Product Grid */}
       {products.length === 0 ? (
-        <div className="p-gutter-xl text-center rounded-md border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container">
-          <span className="material-symbols-outlined text-[36px] text-light-outline dark:text-dark-outline mb-2">
+        <div className="p-6 sm:p-gutter-xl text-center rounded-xl border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container space-y-3">
+          <span className="material-symbols-outlined text-[36px] text-light-outline dark:text-dark-outline">
             search_off
           </span>
           <p className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
             No matching items found
           </p>
-          <p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
-            Try a different search term or category.
+          <p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Agar ye product catalog mein nahi hai, to aap manually apne order mein add kar sakte hain.
           </p>
+          {onAddCustomItem && (
+            <button
+              type="button"
+              onClick={() => {
+                if (searchQuery.trim()) setCustomName(searchQuery.trim());
+                setShowCustomForm(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sunrise-orange text-white font-label text-label-md font-bold shadow-xs"
+            >
+              <span className="material-symbols-outlined text-[18px]">add_circle</span>
+              <span>
+                {searchQuery.trim()
+                  ? `Add "${searchQuery.trim()}" Manually`
+                  : 'Add Custom Item Manually'}
+              </span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">

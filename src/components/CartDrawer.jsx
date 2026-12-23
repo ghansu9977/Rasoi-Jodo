@@ -8,6 +8,7 @@ export default function CartDrawer({
   onViewMyOrders,
   cartItems,
   onUpdateQty,
+  onAddCustomItem,
   onPlaceOrder,
   selectedZone,
   customLocation,
@@ -21,6 +22,10 @@ export default function CartDrawer({
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState('');
   const [orderPlaced, setOrderPlaced] = useState(null);
+  const [showCustomAdd, setShowCustomAdd] = useState(false);
+  const [customItemName, setCustomItemName] = useState('');
+  const [customItemWeight, setCustomItemWeight] = useState('5');
+  const [customItemUnit, setCustomItemUnit] = useState('kg');
 
   React.useEffect(() => {
     if (currentUser) {
@@ -217,6 +222,67 @@ export default function CartDrawer({
             ))}
 
             {/* Buyer / Kitchen Details Form */}
+            {onAddCustomItem && (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowCustomAdd((v) => !v)}
+                  className="text-label-md font-label font-semibold text-sunrise-orange hover:underline inline-flex items-center gap-1"
+                >
+                  <span>{showCustomAdd ? '− Hide Custom Item' : '+ Add Other / Unlisted Item'}</span>
+                </button>
+
+                {showCustomAdd && (
+                  <div className="mt-2 p-2.5 rounded-lg bg-[#FBF3E1]/80 dark:bg-dark-surface-container border border-sunrise-orange/40 space-y-2">
+                    <input
+                      type="text"
+                      value={customItemName}
+                      onChange={(e) => setCustomItemName(e.target.value)}
+                      placeholder="Item name (e.g. Paneer, Soya, Imli)"
+                      className="w-full px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-white dark:bg-dark-surface-container-high text-body-md"
+                    />
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min="0.25"
+                        step="0.25"
+                        value={customItemWeight}
+                        onChange={(e) => setCustomItemWeight(e.target.value)}
+                        className="w-20 px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-white dark:bg-dark-surface-container-high font-mono text-mono-sm"
+                      />
+                      <select
+                        value={customItemUnit}
+                        onChange={(e) => setCustomItemUnit(e.target.value)}
+                        className="px-2 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-white dark:bg-dark-surface-container-high font-label text-label-sm"
+                      >
+                        <option value="kg">kg</option>
+                        <option value="pcs">pcs</option>
+                        <option value="bunch">bunch</option>
+                        <option value="pkt">pkt</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!customItemName.trim()) return;
+                          onAddCustomItem({
+                            name: customItemName.trim(),
+                            weight: Math.max(0.25, Number(customItemWeight) || 1),
+                            unit: customItemUnit,
+                          });
+                          setCustomItemName('');
+                          setCustomItemWeight('5');
+                          setShowCustomAdd(false);
+                        }}
+                        className="ml-auto px-3 py-1.5 rounded bg-sunrise-orange text-white font-label text-label-sm font-bold"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             <form id="checkout-form" onSubmit={handleConfirmOrder} className="pt-2 space-y-3 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
               <div>
                 <label

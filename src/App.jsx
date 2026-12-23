@@ -16,6 +16,7 @@ const ADMIN_SESSION_KEY = 'rasoi_jodo_admin_session';
 const USER_SESSION_KEY = 'rasoi_jodo_user_v1';
 const LOCAL_USERS_KEY = 'rasoi_jodo_local_users_v1';
 const CART_STORAGE_KEY = 'rasoi_jodo_cart_v1';
+const CUSTOM_CART_STORAGE_KEY = 'rasoi_jodo_custom_cart_v1';
 const RATES_STORAGE_KEY = 'rasoi_jodo_rates_v1';
 
 function checkIsAdminUrl() {
@@ -80,6 +81,7 @@ export default function App() {
   });
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [pendingCartAction, setPendingCartAction] = useState(null);
+  const [pendingCustomItem, setPendingCustomItem] = useState(null);
   const [isAdminAuth, setIsAdminAuth] = useState(() => {
     try {
       return sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true';
@@ -176,6 +178,23 @@ export default function App() {
       // Ignore storage errors
     }
   }, [cart]);
+
+  const [customCartItems, setCustomCartItems] = useState(() => {
+    try {
+      const saved = localStorage.getItem(CUSTOM_CART_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CUSTOM_CART_STORAGE_KEY, JSON.stringify(customCartItems));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [customCartItems]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -300,6 +319,14 @@ export default function App() {
   }, [effectiveProducts, searchQuery, selectedCategory]);
 
   const applyCartQty = (cartKey, nextQty) => {
+    if (String(cartKey).startsWith('custom__')) {
+      setCustomCartItems((prev) =>
+        nextQty <= 0
+          ? prev.filter((it) => it.cartKey !== cartKey)
+          : prev.map((it) => (it.cartKey === cartKey ? { ...it, qty: nextQty } : it))
+      );
+      return;
+    }
     setCart((prev) => {
       const updated = { ...prev };
       if (nextQty <= 0) {
@@ -318,6 +345,31 @@ export default function App() {
       return;
     }
     applyCartQty(cartKey, nextQty);
+  };
+
+  const applyAddCustomItem = ({ name, weight, unit = 'kg' }) => {
+    const cleanName = String(name || '').trim();
+    const numericWeight = Math.max(0.25, Number(weight) || 1);
+    if (!cleanName) return;
+    setCustomCartItems((prev) => [
+      ...prev,
+      {
+        cartKey: `custom__${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+        name: cleanName,
+        unit: unit || 'kg',
+        packSize: numericWeight,
+        qty: 1,
+      },
+    ]);
+  };
+
+  const handleAddCustomItem = (itemPayload) => {
+    if (!currentUser) {
+      setPendingCustomItem(itemPayload);
+      setShowAuthModal(true);
+      return;
+    }
+    applyAddCustomItem(itemPayload);
   };
 
   const handleUserAuth = async ({ mode, name, phone, password, location }) => {
@@ -385,6 +437,10 @@ export default function App() {
     if (pendingCartAction) {
       applyCartQty(pendingCartAction.cartKey, pendingCartAction.nextQty);
       setPendingCartAction(null);
+    }
+    if (pendingCustomItem) {
+      applyAddCustomItem(pendingCustomItem);
+      setPendingCustomItem(null);
     }
   };
 
@@ -460,12 +516,31 @@ export default function App() {
       });
     }
 
+    for (const cItem of customCartItems) {
+      if (cItem.qty <= 0) continue;
+      count += cItem.qty;
+      items.push({
+        cartKey: cItem.cartKey,
+        product: {
+          id: cItem.cartKey,
+          name: cItem.name,
+          nameHi: 'Custom Request',
+          unit: cItem.unit || 'kg',
+          sellingPrice: null,
+          isCustom: true,
+        },
+        packSize: cItem.packSize,
+        qty: cItem.qty,
+        lineTotal: null,
+      });
+    }
+
     return {
       items,
       count,
       grandTotal,
     };
-  }, [cart, effectiveProducts]);
+  }, [cart, customCartItems, effectiveProducts]);
 
   const handlePlaceOrder = ({ kitchenName, phone, notes, gstin: orderGstin }) => {
     const totalWeightKg = Number(
@@ -505,6 +580,7 @@ export default function App() {
 
     setOrders((prev) => [newOrder, ...prev]);
     setCart({});
+    setCustomCartItems([]);
     fetch('/api/orders', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -738,8 +814,10 @@ export default function App() {
               products={filteredProducts}
               selectedCategory={selectedCategory}
               onSelectCategory={setSelectedCategory}
+              searchQuery={searchQuery}
               cart={cart}
               onUpdateQty={updateQty}
+              onAddCustomItem={handleAddCustomItem}
               onSelectProduct={setSelectedProduct}
             />
             </>
@@ -762,6 +840,7 @@ export default function App() {
           }}
           cartItems={cartSummary.items}
           onUpdateQty={updateQty}
+          onAddCustomItem={handleAddCustomItem}
           onPlaceOrder={handlePlaceOrder}
           selectedZone={selectedZone}
           customLocation={customLocation}
@@ -779,11 +858,12 @@ export default function App() {
             onClose={() => {
               setShowAuthModal(false);
               setPendingCartAction(null);
+              setPendingCustomItem(null);
             }}
             onAuthSuccess={handleUserAuth}
             defaultLocation={customLocation ? customLocation.label : selectedZone.label}
             promptMessage={
-              pendingCartAction
+              pendingCartAction || pendingCustomItem
                 ? 'Cart mein item add karne ke liye pehle Sign Up / Login karein'
                 : ''
             }
