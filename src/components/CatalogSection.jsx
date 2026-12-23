@@ -36,7 +36,12 @@ function ProductCard({ product, cart, onUpdateQty, onSelectProduct }) {
   const qty = cart[cartKey] || 0;
   const meta = CATEGORY_META[product.category] || { icon: 'eco', accent: '#176D14' };
   const hasPrice = typeof product.sellingPrice === 'number' && product.sellingPrice > 0;
+  const minUnit = Number(product.minPrice) || product.sellingPrice || 0;
+  const maxUnit = Number(product.maxPrice) || product.sellingPrice || 0;
+  const hasRange = hasPrice && maxUnit > minUnit;
   const packPrice = hasPrice ? Math.round(product.sellingPrice * activePack) : null;
+  const minPackPrice = hasPrice ? Math.round(minUnit * activePack) : null;
+  const maxPackPrice = hasPrice ? Math.round(maxUnit * activePack) : null;
   const canAddCustom = !isCustomMode || (Number.isFinite(parsedCustom) && parsedCustom > 0);
 
   return (
@@ -242,10 +247,12 @@ function ProductCard({ product, cart, onUpdateQty, onSelectProduct }) {
         <div className="min-w-0 w-full sm:w-auto">
           {hasPrice ? (
             <>
-              <span className="font-display text-[14px] sm:text-title-lg font-bold text-light-primary dark:text-dark-primary tabular-nums">
-                ₹{packPrice.toLocaleString('en-IN')}
+              <span className="font-display text-[13px] sm:text-title-lg font-bold text-light-primary dark:text-dark-primary tabular-nums">
+                {hasRange
+                  ? `₹${minPackPrice.toLocaleString('en-IN')}–₹${maxPackPrice.toLocaleString('en-IN')}`
+                  : `₹${packPrice.toLocaleString('en-IN')}`}
               </span>
-              <span className="text-[11px] sm:text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant ml-1">
+              <span className="text-[10px] sm:text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant ml-1">
                 / {formatPackSize(activePack, product.unit)}
               </span>
             </>

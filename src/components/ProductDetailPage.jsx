@@ -47,7 +47,12 @@ export default function ProductDetailPage({
   const cartKey = `${product.id}__${activePack}`;
   const qty = cart[cartKey] || 0;
   const hasPrice = typeof product.sellingPrice === 'number' && product.sellingPrice > 0;
-  const packPrice = hasPrice ? Math.round(product.sellingPrice * selectedPack) : null;
+  const minUnit = Number(product.minPrice) || product.sellingPrice || 0;
+  const maxUnit = Number(product.maxPrice) || product.sellingPrice || 0;
+  const hasRange = hasPrice && maxUnit > minUnit;
+  const packPrice = hasPrice ? Math.round(product.sellingPrice * activePack) : null;
+  const minPackPrice = hasPrice ? Math.round(minUnit * activePack) : null;
+  const maxPackPrice = hasPrice ? Math.round(maxUnit * activePack) : null;
 
   const relatedProducts = PRODUCTS.filter(
     (p) => p.category === product.category && p.id !== product.id
@@ -241,10 +246,12 @@ export default function ProductDetailPage({
               {hasPrice ? (
                 <div className="flex items-baseline gap-2">
                   <span className="font-display text-headline-lg text-light-primary dark:text-dark-primary tabular-nums">
-                    ₹{packPrice.toLocaleString('en-IN')}
+                    {hasRange
+                      ? `₹${minPackPrice.toLocaleString('en-IN')}–₹${maxPackPrice.toLocaleString('en-IN')}`
+                      : `₹${packPrice.toLocaleString('en-IN')}`}
                   </span>
                   <span className="text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    / {formatPackSize(selectedPack, product.unit)}
+                    / {formatPackSize(activePack, product.unit)}
                   </span>
                 </div>
               ) : (

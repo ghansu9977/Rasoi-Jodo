@@ -262,10 +262,33 @@ export default function App() {
       .catch(() => {});
   }, []);
 
+  const normalizeRateEntry = (entry, fallbackSellingPrice) => {
+    if (entry && typeof entry === 'object') {
+      const min = Math.max(0, Number(entry.min) || 0);
+      const max = Math.max(min, Number(entry.max) || min);
+      if (max > 0) {
+        return {
+          minPrice: min || max,
+          maxPrice: max,
+          sellingPrice: Math.round(((min || max) + max) / 2),
+        };
+      }
+    } else {
+      const num = Math.max(0, Number(entry) || 0);
+      if (num > 0) {
+        return { minPrice: num, maxPrice: num, sellingPrice: num };
+      }
+    }
+    const base = Number(fallbackSellingPrice) || 0;
+    return base > 0
+      ? { minPrice: base, maxPrice: base, sellingPrice: base }
+      : { minPrice: null, maxPrice: null, sellingPrice: null };
+  };
+
   const effectiveProducts = useMemo(() => {
     return PRODUCTS.map((p) => {
-      const rate = Number(productRates[p.id]);
-      return rate > 0 ? { ...p, sellingPrice: rate } : p;
+      const normalized = normalizeRateEntry(productRates[p.id], p.sellingPrice);
+      return { ...p, ...normalized };
     });
   }, [productRates]);
 
@@ -540,40 +563,68 @@ export default function App() {
     }).catch(() => {});
   };
 
-  const handleUpdateProductRate = (productId, rawRate) => {
-    const numericRate = rawRate === '' ? 0 : Math.max(0, Number(rawRate) || 0);
+  const syncRatesToPendingOrders = (rateMap) => {
+    setOrders((prev) =>
+      prev.map((order) => {
+        if (order.status === 'Delivered' || order.status === 'Dispatched') return order;
+        let changed = false;
+        const nextItems = order.items.map((it) => {
+          const entry = rateMap[it.productId];
+          const midRate =
+            entry && typeof entry === 'object'
+              ? Math.round(((Number(entry.min) || 0) + (Number(entry.max) || Number(entry.min) || 0)) / 2)
+              : Number(entry) || 0;
+          if (midRate > 0 && (!it.ratePerKg || Number(it.ratePerKg) === 0)) {
+            changed = true;
+            return { ...it, ratePerKg: midRate };
+          }
+          return it;
+        });
+        if (!changed) return order;
+        fetch('/api/orders', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: order.id, updates: { items: nextItems } }),
+        }).catch(() => {});
+        return { ...order, items: nextItems };
+      })
+    );
+  };
+
+  const handleUpdateProductRate = (productId, nextValue) => {
+    let normalizedEntry;
+    if (nextValue && typeof nextValue === 'object') {
+      const min = nextValue.min === '' ? '' : Math.max(0, Number(nextValue.min) || 0);
+      const max = nextValue.max === '' ? '' : Math.max(0, Number(nextValue.max) || 0);
+      normalizedEntry = { min, max };
+    } else {
+      normalizedEntry = nextValue === '' ? 0 : Math.max(0, Number(nextValue) || 0);
+    }
+
     setProductRates((prev) => {
-      const next = { ...prev, [productId]: numericRate };
+      const next = { ...prev, [productId]: normalizedEntry };
       fetch('/api/rates', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rates: next }),
       }).catch(() => {});
+      syncRatesToPendingOrders({ [productId]: normalizedEntry });
       return next;
     });
+  };
 
-    if (numericRate > 0) {
-      setOrders((prev) =>
-        prev.map((order) => {
-          if (order.status === 'Delivered' || order.status === 'Dispatched') return order;
-          let changed = false;
-          const nextItems = order.items.map((it) => {
-            if (it.productId === productId && (!it.ratePerKg || Number(it.ratePerKg) === 0)) {
-              changed = true;
-              return { ...it, ratePerKg: numericRate };
-            }
-            return it;
-          });
-          if (!changed) return order;
-          fetch('/api/orders', {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id: order.id, updates: { items: nextItems } }),
-          }).catch(() => {});
-          return { ...order, items: nextItems };
-        })
-      );
-    }
+  const handleBulkUpdateProductRates = (updatesObj) => {
+    if (!updatesObj || typeof updatesObj !== 'object') return;
+    setProductRates((prev) => {
+      const next = { ...prev, ...updatesObj };
+      fetch('/api/rates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rates: next }),
+      }).catch(() => {});
+      syncRatesToPendingOrders(updatesObj);
+      return next;
+    });
   };
 
   const handleApplyMasterRatesToOrder = (orderId) => {
@@ -581,7 +632,11 @@ export default function App() {
       prev.map((order) => {
         if (order.id !== orderId) return order;
         const nextItems = order.items.map((it) => {
-          const masterRate = Number(productRates[it.productId]) || 0;
+          const entry = productRates[it.productId];
+          const masterRate =
+            entry && typeof entry === 'object'
+              ? Math.round(((Number(entry.min) || 0) + (Number(entry.max) || Number(entry.min) || 0)) / 2)
+              : Number(entry) || 0;
           return masterRate > 0 ? { ...it, ratePerKg: masterRate } : it;
         });
         fetch('/api/orders', {
@@ -638,6 +693,7 @@ export default function App() {
               orders={orders}
               productRates={productRates}
               onUpdateProductRate={handleUpdateProductRate}
+              onBulkUpdateProductRates={handleBulkUpdateProductRates}
               onApplyMasterRatesToOrder={handleApplyMasterRatesToOrder}
               onUpdateStatus={handleUpdateOrderStatus}
               onUpdateOrder={handleUpdateOrder}

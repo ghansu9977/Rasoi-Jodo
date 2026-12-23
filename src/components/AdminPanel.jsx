@@ -21,6 +21,7 @@ export default function AdminPanel({
   orders,
   productRates = {},
   onUpdateProductRate,
+  onBulkUpdateProductRates,
   onApplyMasterRatesToOrder,
   onUpdateStatus,
   onUpdateOrder,
@@ -34,6 +35,9 @@ export default function AdminPanel({
   const [statusFilter, setStatusFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [rateSearch, setRateSearch] = useState('');
+  const [bulkText, setBulkText] = useState('');
+  const [bulkStatus, setBulkStatus] = useState('');
+  const [showBulkPaste, setShowBulkPaste] = useState(false);
   const [copied, setCopied] = useState(false);
   const [invoiceOrderId, setInvoiceOrderId] = useState(null);
   const [showNewOrderModal, setShowNewOrderModal] = useState(false);
@@ -141,11 +145,61 @@ export default function AdminPanel({
 
   const configuredRatesCount = useMemo(
     () =>
-      PRODUCTS.filter(
-        (p) => (Number(productRates[p.id]) || Number(p.sellingPrice) || 0) > 0
-      ).length,
+      PRODUCTS.filter((p) => {
+        const entry = productRates[p.id];
+        if (entry && typeof entry === 'object') {
+          return (Number(entry.max) || Number(entry.min) || 0) > 0;
+        }
+        return (Number(entry) || Number(p.sellingPrice) || 0) > 0;
+      }).length,
     [productRates]
   );
+
+  const handleApplyBulkPaste = () => {
+    if (!onBulkUpdateProductRates || !bulkText.trim()) return;
+    const lines = bulkText
+      .split(/\r?\n|,/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    const updates = {};
+    let matchedCount = 0;
+
+    for (const line of lines) {
+      const rangeMatch = line.match(/^(.*?)\s+(\d+(?:\.\d+)?)\s*(?:-|to|–)\s*(\d+(?:\.\d+)?)\s*(?:rs|₹|\/kg)?$/i);
+      const singleMatch = !rangeMatch && line.match(/^(.*?)\s+(\d+(?:\.\d+)?)\s*(?:rs|₹|\/kg)?$/i);
+
+      let query = '';
+      let entry = null;
+
+      if (rangeMatch) {
+        query = rangeMatch[1].trim();
+        const min = Math.round(Number(rangeMatch[2]));
+        const max = Math.max(min, Math.round(Number(rangeMatch[3])));
+        entry = { min, max };
+      } else if (singleMatch) {
+        query = singleMatch[1].trim();
+        const val = Math.round(Number(singleMatch[2]));
+        entry = { min: val, max: val };
+      }
+
+      if (!query || !entry) continue;
+      const matched = PRODUCTS.find((p) => matchesProductSearch(p, query));
+      if (matched) {
+        updates[matched.id] = entry;
+        matchedCount += 1;
+      }
+    }
+
+    if (matchedCount > 0) {
+      onBulkUpdateProductRates(updates);
+      setBulkStatus(`${matchedCount} product rates updated!`);
+      setBulkText('');
+      setTimeout(() => setBulkStatus(''), 3500);
+    } else {
+      setBulkStatus('No matching items found. Format: aloo 22-28 or pyaz 32');
+    }
+  };
 
   const handleCopyMandiList = async () => {
     if (mandiSheet.length === 0) return;
@@ -662,33 +716,79 @@ export default function AdminPanel({
           <div className="p-4 border-b border-light-outline-variant dark:border-dark-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-light-surface-container-low dark:bg-dark-surface-container-high">
             <div>
               <h2 className="font-title text-title-md text-light-primary dark:text-dark-primary">
-                Master Product Rates (₹/kg)
+                Master Product Rates (Min – Max ₹/kg)
               </h2>
               <p className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Yahan set kiya gaya rate storefront, naye orders, aur pending orders mein automatically apply hoga.
+                Min se Max range (e.g. ₹22–₹28/kg) ya single rate set karein — storefront &amp; orders mein live dikhega.
               </p>
             </div>
-            <input
-              type="search"
-              value={rateSearch}
-              onChange={(e) => setRateSearch(e.target.value)}
-              placeholder="Search aloo, pyaz, hari mirchi..."
-              className="w-full sm:w-64 px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-white dark:bg-dark-surface-container text-body-md focus:outline-none focus:ring-2 focus:ring-light-primary"
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowBulkPaste((v) => !v)}
+                className="px-3 py-2 rounded-lg bg-sunrise-orange/15 text-sunrise-orange font-label text-label-md font-semibold hover:bg-sunrise-orange/25 transition-colors"
+              >
+                {showBulkPaste ? 'Hide Bulk Paste' : 'Bulk Paste Rates'}
+              </button>
+              <input
+                type="search"
+                value={rateSearch}
+                onChange={(e) => setRateSearch(e.target.value)}
+                placeholder="Search aloo, pyaz, hari mirchi..."
+                className="w-full sm:w-56 px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-white dark:bg-dark-surface-container text-body-md focus:outline-none focus:ring-2 focus:ring-light-primary"
+              />
+            </div>
           </div>
+
+          {showBulkPaste && (
+            <div className="p-4 bg-[#FBF3E1]/70 dark:bg-dark-surface-container-high border-b border-light-outline-variant dark:border-dark-outline-variant space-y-2.5">
+              <div className="text-label-sm font-label text-light-on-surface dark:text-dark-on-surface">
+                WhatsApp / Excel se rate list paste karein (English ya Hinglish, ek line mein ek item):
+              </div>
+              <textarea
+                rows={4}
+                value={bulkText}
+                onChange={(e) => setBulkText(e.target.value)}
+                placeholder={'aloo 22-28\npyaz 30-36\ntamatar 28\nhari mirchi 55-65'}
+                className="w-full p-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-white dark:bg-dark-surface-container font-mono text-mono-sm focus:outline-none focus:ring-2 focus:ring-light-primary"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-label-sm font-label text-light-primary dark:text-dark-primary">
+                  {bulkStatus}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleApplyBulkPaste}
+                  className="px-4 py-2 rounded-lg bg-light-primary text-white font-label text-label-md font-semibold hover:opacity-95"
+                >
+                  Apply Pasted Rates
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50 max-h-[65vh] overflow-y-auto">
             {filteredRateProducts.map((product) => {
-              const currentRate =
-                productRates[product.id] !== undefined
-                  ? productRates[product.id]
+              const entry = productRates[product.id];
+              const minVal =
+                entry && typeof entry === 'object'
+                  ? entry.min
+                  : entry !== undefined
+                  ? entry
                   : product.sellingPrice ?? '';
+              const maxVal =
+                entry && typeof entry === 'object'
+                  ? entry.max
+                  : entry !== undefined
+                  ? entry
+                  : product.sellingPrice ?? '';
+
               return (
                 <div
                   key={product.id}
-                  className="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-light-surface-container-low/60 dark:hover:bg-dark-surface-container-high/40"
+                  className="px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 hover:bg-light-surface-container-low/60 dark:hover:bg-dark-surface-container-high/40"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
                     {product.image && (
                       <img
                         src={product.image}
@@ -704,17 +804,38 @@ export default function AdminPanel({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="font-label text-label-md text-light-on-surface-variant">₹</span>
+                  <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+                    <span className="font-label text-label-sm text-light-on-surface-variant">Min ₹</span>
                     <input
                       type="number"
                       min="0"
                       step="1"
-                      placeholder="Set rate"
-                      aria-label={`Master rate per ${product.unit} for ${product.name}`}
-                      value={currentRate || ''}
-                      onChange={(e) => onUpdateProductRate?.(product.id, e.target.value)}
-                      className="w-24 px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-white dark:bg-dark-surface-container font-mono text-mono-sm text-right focus:outline-none focus:ring-2 focus:ring-light-primary"
+                      placeholder="Min"
+                      aria-label={`Min rate per ${product.unit} for ${product.name}`}
+                      value={minVal}
+                      onChange={(e) =>
+                        onUpdateProductRate?.(product.id, {
+                          min: e.target.value,
+                          max: maxVal === '' ? e.target.value : maxVal,
+                        })
+                      }
+                      className="w-16 sm:w-20 px-2 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-white dark:bg-dark-surface-container font-mono text-mono-sm text-right focus:outline-none focus:ring-2 focus:ring-light-primary"
+                    />
+                    <span className="font-label text-label-sm text-light-on-surface-variant">– Max ₹</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      placeholder="Max"
+                      aria-label={`Max rate per ${product.unit} for ${product.name}`}
+                      value={maxVal}
+                      onChange={(e) =>
+                        onUpdateProductRate?.(product.id, {
+                          min: minVal === '' ? e.target.value : minVal,
+                          max: e.target.value,
+                        })
+                      }
+                      className="w-16 sm:w-20 px-2 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-white dark:bg-dark-surface-container font-mono text-mono-sm text-right focus:outline-none focus:ring-2 focus:ring-light-primary"
                     />
                     <span className="font-label text-label-sm text-light-on-surface-variant">
                       /{product.unit}
