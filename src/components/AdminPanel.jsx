@@ -59,6 +59,38 @@ export default function AdminPanel({
     }
   };
 
+  const [testPushStatus, setTestPushStatus] = useState('');
+  const handleTestPush = async () => {
+    setTestPushStatus('Sending...');
+    try {
+      await registerFcmToken({ role: 'admin' });
+      const res = await fetch('/api/fcm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'send',
+          targetRole: 'admin',
+          title: 'Rasoi Jodo — Test Notification',
+          body: 'Live FCM push notification is working properly!',
+          url: '/admin',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok && data.sent > 0) {
+        setTestPushStatus(`Sent (${data.sent})`);
+      } else if (data.skipped) {
+        setTestPushStatus('FCM Key Pending');
+      } else {
+        setTestPushStatus(data.sent === 0 ? 'No Token Saved' : 'Local Alert');
+      }
+    } catch {
+      setTestPushStatus('Local Alert');
+    } finally {
+      playOrderChime();
+      setTimeout(() => setTestPushStatus(''), 4000);
+    }
+  };
+
   const invoiceOrder = useMemo(
     () => orders.find((o) => o.id === invoiceOrderId) || null,
     [orders, invoiceOrderId]
@@ -286,6 +318,19 @@ export default function AdminPanel({
             </span>
             <span>{notifPerm === 'granted' ? 'Alerts On' : 'Enable Alerts'}</span>
           </button>
+          {notifPerm === 'granted' && (
+            <button
+              type="button"
+              onClick={handleTestPush}
+              title="Send a test FCM push notification"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[#F6C15A] font-label text-label-md transition-colors"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                send
+              </span>
+              <span>{testPushStatus || 'Test Push'}</span>
+            </button>
+          )}
           {onRefreshOrders && (
             <button
               type="button"
