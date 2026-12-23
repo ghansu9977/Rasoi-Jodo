@@ -31,8 +31,36 @@ const HERO_SLIDES = [
   },
 ];
 
-export default function HeroAndTicker({ selectedZone }) {
-  const tickerItems = [...MANDI_TICKER, ...MANDI_TICKER];
+export default function HeroAndTicker({ selectedZone, products = [] }) {
+  const tickerSource = useMemo(() => {
+    const sourceList = products.length > 0 ? products : PRODUCTS;
+    const bySlug = new Map(sourceList.map((p) => [p.slug, p]));
+    const formatTickerRate = (slug, fallback) => {
+      const p = bySlug.get(slug);
+      if (!p) return fallback;
+      const min = Number(p.minPrice) || Number(p.sellingPrice) || 0;
+      const max = Number(p.maxPrice) || Number(p.sellingPrice) || 0;
+      if (max > min && min > 0) return `₹${min}–₹${max}/kg`;
+      if (max > 0) return `₹${max}/kg`;
+      return fallback;
+    };
+    return MANDI_TICKER.map((entry) => {
+      const slugMap = {
+        'Potato (आलू)': 'potato',
+        'Red Onion (प्याज)': 'red-onion',
+        'Tomato (टमाटर)': 'tomato',
+        'Green Chilli (हरी मिर्च)': 'green-chilli',
+        'Coriander (हरा धनिया)': 'coriander',
+        'Button Mushroom (बटन मशरूम)': 'button-mushroom',
+        'Garlic (लहसुन)': 'garlic',
+      };
+      const slug = slugMap[entry.item];
+      return slug ? { ...entry, price: formatTickerRate(slug, entry.price) } : entry;
+    });
+  }, [products]);
+
+  const tickerItems = [...tickerSource, ...tickerSource];
+  const todayLabel = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
   const [activeSlide, setActiveSlide] = useState(0);
   const [paused, setPaused] = useState(false);
   const touchStartX = useRef(null);
@@ -89,7 +117,7 @@ export default function HeroAndTicker({ selectedZone }) {
             <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
               monitoring
             </span>
-            <span>TODAY&apos;S MANDI RATES</span>
+            <span>TODAY&apos;S RATES ({todayLabel})</span>
           </div>
           <div className="overflow-hidden flex-1 py-1.5">
             <div className="animate-ticker gap-gutter-xl px-gutter-md">

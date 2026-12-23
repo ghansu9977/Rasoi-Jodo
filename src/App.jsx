@@ -11,6 +11,7 @@ import UserAuthModal from './components/UserAuthModal';
 import MyOrdersPage from './components/MyOrdersPage';
 import { DELIVERY_ZONES, PRODUCTS, matchesProductSearch } from './data/catalog';
 import { playOrderChime, sendBrowserNotification } from './utils/notify';
+import { registerFcmToken, subscribeForegroundFcm } from './utils/fcm';
 
 const ORDERS_STORAGE_KEY = 'rasoi_jodo_orders_v1';
 const ADMIN_SESSION_KEY = 'rasoi_jodo_admin_session';
@@ -518,6 +519,34 @@ export default function App() {
     }
   };
 
+  // Foreground FCM message listener + auto token registration
+  useEffect(() => {
+    let unsub = () => {};
+    subscribeForegroundFcm((payload) => {
+      const notif = payload?.notification || payload?.data || {};
+      if (notif.title || notif.body) {
+        triggerLiveAlert(notif.title || 'Rasoi Jodo', notif.body || 'New update');
+      }
+    }).then((fn) => {
+      if (typeof fn === 'function') unsub = fn;
+    });
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    if (Notification.permission !== 'granted') return;
+    if (isAdminRoute && isAdminAuth) {
+      registerFcmToken({ role: 'admin' });
+    } else if (currentUser) {
+      registerFcmToken({
+        role: 'customer',
+        userId: currentUser.id,
+        phone: currentUser.phone,
+      });
+    }
+  }, [isAdminRoute, isAdminAuth, currentUser]);
+
   // Sync orders from MongoDB API on mount/auth change and periodically
   useEffect(() => {
     syncRemoteOrders();
@@ -625,6 +654,17 @@ export default function App() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ order: newOrder }),
     }).catch(() => {});
+    fetch('/api/fcm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'send',
+        targetRole: 'admin',
+        title: `New Order #${newOrder.id}`,
+        body: `${newOrder.kitchenName} (${newOrder.totalWeightKg} kg) — ${newOrder.location}`,
+        url: '/admin',
+      }),
+    }).catch(() => {});
     triggerLiveAlert('Order Placed!', `Order #${newOrder.id} sent to Mandi Dispatch.`);
     return newOrder;
   };
@@ -639,6 +679,7 @@ export default function App() {
   }, [orders, currentUser]);
 
   const handleUpdateOrderStatus = (orderId, nextStatus) => {
+    const targetOrder = orders.find((o) => o.id === orderId);
     setOrders((prev) =>
       prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o))
     );
@@ -647,6 +688,20 @@ export default function App() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: orderId, updates: { status: nextStatus } }),
     }).catch(() => {});
+    if (targetOrder && (targetOrder.userId || targetOrder.phone)) {
+      fetch('/api/fcm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'send',
+          targetUserId: targetOrder.userId,
+          targetPhone: targetOrder.phone,
+          title: `Order #${orderId} ${nextStatus}`,
+          body: `Your Rasoi Jodo order is now ${nextStatus}.`,
+          url: '/',
+        }),
+      }).catch(() => {});
+    }
   };
 
   const handleUpdateOrder = (orderId, updater) => {
@@ -864,7 +919,7 @@ export default function App() {
           />
         ) : (
           <>
-            <HeroAndTicker selectedZone={selectedZone} />
+            <HeroAndTicker selectedZone={selectedZone} products={effectiveProducts} />
 
             <CatalogSection
               products={filteredProducts}

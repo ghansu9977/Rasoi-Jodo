@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { PRODUCTS, formatPackSize, matchesProductSearch } from '../data/catalog';
 import { playOrderChime, requestNotificationPermission } from '../utils/notify';
+import { registerFcmToken } from '../utils/fcm';
 import InvoiceModal from './InvoiceModal';
 
 function computeItemAmount(item) {
@@ -53,6 +54,9 @@ export default function AdminPanel({
     playOrderChime();
     const res = await requestNotificationPermission();
     setNotifPerm(res);
+    if (res === 'granted') {
+      await registerFcmToken({ role: 'admin' });
+    }
   };
 
   const invoiceOrder = useMemo(
